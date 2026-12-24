@@ -1,0 +1,2254 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>无字母盲打键盘 - 9键 / 26键盲测 · 离线AI无尽</title>
+  <style>
+    :root {
+      --bg-card: #121923;
+      --bg-board: #0d131c;
+      --border-color: rgba(255, 255, 255, 0.08);
+      --text-main: #f1f5f9;
+      --text-muted: #8b9bb4;
+      --key-shadow: #c8c3b8;
+      --green: #22c55e;
+      --yellow: #f59e0b;
+      --red: #ef4444;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100vh;
+      height: 100dvh;
+      overflow: hidden;
+      position: fixed;
+      inset: 0;
+      overscroll-behavior: none;
+      touch-action: none;
+    }
+
+    body {
+      background: radial-gradient(circle at 50% 0%, #17263c 0%, #090e16 55%, #05080d 100%);
+      color: var(--text-main);
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: max(6px, env(safe-area-inset-top)) 10px max(8px, env(safe-area-inset-bottom));
+    }
+
+    button, select, .key { touch-action: manipulation; }
+
+    .app-container {
+      width: 100%;
+      max-width: 468px;
+      height: 100%;
+      max-height: 860px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      justify-content: center;
+    }
+
+    .hero-header {
+      position: relative;
+      padding: 9px 12px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, rgba(30, 58, 95, 0.65), rgba(15, 23, 42, 0.85));
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      overflow: hidden;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .hero-header::after {
+      content: "";
+      position: absolute;
+      right: -30px;
+      top: -30px;
+      width: 120px;
+      height: 120px;
+      background: radial-gradient(circle, rgba(59, 130, 246, 0.25), transparent 70%);
+      pointer-events: none;
+    }
+
+    .hero-title { font-size: 17px; font-weight: 800; letter-spacing: 0.8px; color: #fff; }
+    .hero-sub { font-size: 11px; color: #94a3b8; margin-top: 2px; }
+
+    .header-record-box {
+      position: relative;
+      z-index: 1;
+      background: rgba(8, 13, 20, 0.55);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 10px;
+      padding: 5px 8px;
+      text-align: right;
+      flex-shrink: 0;
+    }
+    .record-main { font-size: 11px; color: #fbbf24; font-weight: 700; white-space: nowrap; }
+    .record-sub { font-size: 10px; color: #94a3b8; margin-top: 1px; white-space: nowrap; }
+
+    .game-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 20px;
+      padding: 11px 12px 13px;
+      box-shadow: 0 14px 34px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      flex: 1;
+      min-height: 0;
+      justify-content: space-between;
+    }
+
+    .card-top { display: flex; flex-direction: column; gap: 6px; flex-shrink: 0; }
+
+    .top-line-1 {
+      display: flex; align-items: center; justify-content: space-between;
+      font-size: 12px; color: #cbd5e1; gap: 6px;
+    }
+
+    .status-left {
+      display: flex; align-items: center; gap: 6px; font-weight: 600;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+
+    .dot-green {
+      width: 7px; height: 7px; border-radius: 50%;
+      background: var(--green); box-shadow: 0 0 8px var(--green); flex-shrink: 0;
+    }
+
+    .top-line-2, .top-line-3 {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 5px; flex-wrap: wrap;
+    }
+
+    .control-group { display: flex; align-items: center; gap: 5px; }
+
+    .pill-badge {
+      padding: 4px 8px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(255, 255, 255, 0.04);
+      font-size: 11px; color: #e2e8f0; font-weight: 600; line-height: 1.1;
+    }
+
+    .mode-toggle-btn {
+      cursor: pointer; background: rgba(56, 189, 248, 0.16);
+      border-color: rgba(56, 189, 248, 0.45); color: #7dd3fc; font-family: inherit;
+    }
+
+    .reset-btn {
+      cursor: pointer; background: rgba(239, 68, 68, 0.15);
+      border-color: rgba(239, 68, 68, 0.42); color: #fca5a5; font-family: inherit;
+    }
+
+    .game-mode-btn {
+      cursor: pointer;
+      background: rgba(168, 85, 247, 0.16);
+      border-color: rgba(168, 85, 247, 0.45);
+      color: #d8b4fe;
+      font-family: inherit;
+    }
+    .game-mode-btn.on {
+      background: rgba(168, 85, 247, 0.34);
+      border-color: rgba(168, 85, 247, 0.85);
+      color: #f5e9ff;
+    }
+
+    .mini-label { font-size: 11px; color: #94a3b8; font-weight: 600; }
+
+    .difficulty-select-wrap { position: relative; display: inline-flex; align-items: center; }
+
+    .difficulty-select, .theme-select {
+      appearance: none; -webkit-appearance: none;
+      border-radius: 999px; padding: 4px 20px 4px 8px;
+      font-size: 11px; font-weight: 700; font-family: inherit;
+      cursor: pointer; outline: none;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      background-color: #1e293b; color: #ffffff; line-height: 1.1;
+    }
+    .difficulty-select option, .theme-select option { background: #121923; color: #f1f5f9; font-weight: 600; }
+
+    .difficulty-select-wrap::after {
+      content: "▾"; position: absolute; right: 7px; top: 50%;
+      transform: translateY(-52%); font-size: 10px; color: #cbd5e1; pointer-events: none;
+    }
+
+    .difficulty-select.diff-easy { background-color: rgba(34,197,94,.22); border-color: rgba(34,197,94,.55); color: #86efac; }
+    .difficulty-select.diff-normal { background-color: rgba(56,189,248,.2); border-color: rgba(56,189,248,.55); color: #7dd3fc; }
+    .difficulty-select.diff-hard { background-color: rgba(245,158,11,.22); border-color: rgba(245,158,11,.58); color: #fcd34d; }
+    .difficulty-select.diff-hell { background-color: rgba(239,68,68,.25); border-color: rgba(239,68,68,.65); color: #fca5a5; }
+    .difficulty-select.diff-nightmare {
+      background-color: rgba(139, 92, 246, 0.28);
+      border-color: rgba(139, 92, 246, 0.78);
+      color: #ddd6fe;
+      box-shadow: 0 0 10px rgba(139, 92, 246, 0.25);
+    }
+
+    .prompt-section {
+      text-align: center; display: flex; flex-direction: column;
+      align-items: center; gap: 6px; flex-shrink: 0;
+    }
+
+    .round-label { font-size: 11px; color: var(--text-muted); }
+
+    .target-word {
+      font-size: clamp(21px, 4.5vh, 34px);
+      font-weight: 800; color: #ffffff; letter-spacing: 2px;
+      line-height: 1.15; text-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+      max-width: 100%; word-break: break-all;
+    }
+
+    .target-word.shake { animation: shakeAnim 0.25s ease; }
+    @keyframes shakeAnim {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-5px); }
+      75% { transform: translateX(5px); }
+    }
+
+    .slots-container {
+      display: flex; flex-wrap: wrap; justify-content: center;
+      gap: 4px; max-width: 100%; max-height: 86px; overflow: hidden;
+    }
+
+    .slot {
+      width: clamp(20px, 3.4vh, 30px);
+      height: clamp(20px, 3.4vh, 30px);
+      border-radius: 7px;
+      border: 1.2px solid rgba(255, 255, 255, 0.16);
+      background: rgba(255, 255, 255, 0.02);
+      display: flex; align-items: center; justify-content: center;
+      transition: all 0.12s ease; position: relative;
+    }
+
+    .slot.filled {
+      border-color: var(--green); background: rgba(34, 197, 94, 0.18);
+      box-shadow: 0 0 8px rgba(34, 197, 94, 0.25);
+    }
+    .slot.filled::after {
+      content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--green);
+    }
+    .slot.error-flash { border-color: var(--red); background: rgba(239, 68, 68, 0.25); }
+
+    .slot-hint { font-size: 11px; color: var(--text-muted); }
+
+    .timer-bar-wrap { width: 100%; display: flex; flex-direction: column; gap: 4px; flex-shrink: 0; }
+    .timer-info { display: flex; justify-content: space-between; font-size: 11px; color: var(--text-muted); }
+    .timer-num { font-weight: 700; color: #38bdf8; font-variant-numeric: tabular-nums; }
+    .timer-num.warning { color: var(--red); animation: pulseRed 0.6s infinite alternate; }
+    @keyframes pulseRed { from { opacity: 1; } to { opacity: 0.45; } }
+
+    .timer-track {
+      width: 100%; height: 5px; border-radius: 999px;
+      background: rgba(255, 255, 255, 0.07); overflow: hidden;
+    }
+    .timer-fill {
+      height: 100%; width: 100%; border-radius: 999px;
+      background: linear-gradient(90deg, #38bdf8, #22c55e);
+      transition: width 0.08s linear;
+    }
+    .timer-fill.warning { background: linear-gradient(90deg, #f97316, #ef4444); }
+
+    .keyboard-board {
+      background: var(--bg-board);
+      border: 1px solid rgba(255, 255, 255, 0.07);
+      border-radius: 14px; padding: 8px 7px 7px;
+      display: flex; flex-direction: column; gap: 6px;
+      box-shadow: inset 0 2px 10px rgba(0, 0, 0, 0.65);
+      flex-shrink: 0; touch-action: none;
+    }
+
+    .kb-row { display: flex; justify-content: center; align-items: center; gap: 4px; width: 100%; }
+
+    .key-placeholder { visibility: hidden; pointer-events: none; height: clamp(36px, 5.8vh, 46px); }
+
+    .key {
+      flex: 1; height: clamp(36px, 5.8vh, 46px);
+      border-radius: 8px;
+      background: linear-gradient(180deg, #faf8f5 0%, #ece8e0 100%);
+      box-shadow: 0 3px 0 var(--key-shadow), 0 3px 5px rgba(0, 0, 0, 0.45);
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer; position: relative;
+      transition: transform 0.05s ease, background 0.1s ease, box-shadow 0.1s ease;
+    }
+    .key:active, .key.pressed {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 var(--key-shadow), 0 1px 2px rgba(0, 0, 0, 0.4);
+    }
+
+    .key.home-bump::after {
+      content: ""; width: 9px; height: 2.5px; border-radius: 2px;
+      background: #a8a29e; position: absolute; bottom: 7px;
+    }
+    .key.t9-center-bump::after {
+      content: ""; width: 10px; height: 10px; border-radius: 50%;
+      border: 2px solid #a8a29e; position: absolute;
+    }
+
+    .key.backspace {
+      flex: 1.45;
+      background: linear-gradient(180deg, #475569 0%, #334155 100%);
+      box-shadow: 0 3px 0 #1e293b, 0 3px 5px rgba(0, 0, 0, 0.5);
+      color: #f1f5f9; font-size: 16px; font-weight: 600;
+    }
+
+    .kb-row-26-1 .key, .kb-row-26-1 .key-placeholder { flex: 1; max-width: 41px; }
+    .kb-row-26-2 { padding: 0 2%; }
+    .kb-row-26-2 .key { flex: 1; max-width: 43px; }
+    .kb-row-26-3 .shift-space { flex: 1.4; max-width: 58px; }
+    .kb-row-26-3 .key { flex: 1; max-width: 41px; }
+    .kb-row-26-3 .key.backspace { flex: 1.45; max-width: 60px; }
+
+    .kb-row-26-4 { gap: 5px; }
+    .kb-row-26-4 .key-placeholder { height: clamp(22px, 3.4vh, 30px); border-radius: 8px; }
+    .ph-123 { flex: 1.35; max-width: 58px; }
+    .ph-comma { flex: 0.95; max-width: 38px; }
+    .ph-space { flex: 3.8; max-width: 168px; }
+    .ph-lang { flex: 0.95; max-width: 38px; }
+    .ph-enter { flex: 1.35; max-width: 58px; }
+
+    /* 9 键布局：中间 3x3 九宫格 + 右侧竖排删除键 */
+    .keyboard-board.mode-9 {
+      padding: 8px 8px 9px;
+    }
+
+    .t9-layout {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr) 1.14fr;
+      grid-template-rows: repeat(3, clamp(42px, 6.8vh, 54px));
+      gap: 6px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    .t9-layout .key {
+      width: 100%;
+      height: 100%;
+      max-width: none;
+      flex: none;
+      border-radius: 10px;
+    }
+
+    .t9-layout .key.t9-center-bump::after {
+      content: ""; width: 10px; height: 10px; border-radius: 50%;
+      border: 2px solid #a8a29e; position: absolute;
+    }
+
+    .t9-layout .key.backspace {
+      grid-column: 4;
+      grid-row: 1 / 4;
+      width: 100%;
+      height: 100%;
+      max-width: none;
+      flex: none;
+      font-size: 20px;
+    }
+
+    .t9-corner-num {
+      position: absolute;
+      top: 5px;
+      right: 7px;
+      font-size: 10px;
+      font-weight: 700;
+      color: #a8a29e;
+      line-height: 1;
+      pointer-events: none;
+    }
+
+    .key.hit { background: linear-gradient(180deg, #4ade80 0%, #22c55e 100%) !important; box-shadow: 0 3px 0 #15803d, 0 0 12px rgba(34,197,94,.65) !important; }
+    .key.near { background: linear-gradient(180deg, #fbbf24 0%, #f59e0b 100%) !important; box-shadow: 0 3px 0 #b45309, 0 0 12px rgba(245,158,11,.6) !important; }
+    .key.far { background: linear-gradient(180deg, #f87171 0%, #ef4444 100%) !important; box-shadow: 0 3px 0 #b91c1c, 0 0 12px rgba(239,68,68,.6) !important; }
+
+    .legend-row {
+      display: flex; align-items: center; justify-content: space-between;
+      font-size: 11px; color: var(--text-muted); padding: 0 2px; flex-shrink: 0;
+    }
+    .legend-items { display: flex; align-items: center; gap: 10px; }
+    .legend-item { display: flex; align-items: center; gap: 4px; }
+    .sq { width: 8px; height: 8px; border-radius: 2px; display: inline-block; }
+    .sq.green { background: var(--green); }
+    .sq.yellow { background: var(--yellow); }
+    .sq.red { background: var(--red); }
+
+    .actions-row { display: flex; gap: 8px; flex-shrink: 0; }
+
+    .btn {
+      border: none; outline: none; border-radius: 12px;
+      padding: 11px 12px; font-size: 14px; font-weight: 700;
+      cursor: pointer; transition: transform 0.06s ease, filter 0.15s ease;
+      font-family: inherit;
+    }
+    .btn:active { transform: scale(0.97); }
+
+    .btn-secondary { flex: 1; background: #1b2432; border: 1px solid rgba(255,255,255,.12); color: #e2e8f0; }
+    .btn-primary {
+      flex: 1.8;
+      background: linear-gradient(135deg, #27384f 0%, #1c2838 100%);
+      border: 1px solid rgba(148, 163, 184, 0.25); color: #fff;
+    }
+    .btn-primary.start-mode { background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%); border-color: rgba(96,165,250,.5); }
+    .btn-primary.fail-mode { background: linear-gradient(135deg, #dc2626 0%, #b91c1c 100%); border-color: rgba(248,113,113,.5); }
+
+    .toast-tip {
+      text-align: center; font-size: 11px; min-height: 15px; font-weight: 600;
+      flex-shrink: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .toast-tip.success { color: #4ade80; }
+    .toast-tip.fail { color: #f87171; }
+    .toast-tip.warn { color: #fbbf24; }
+
+    .modal-overlay {
+      position: fixed; inset: 0;
+      background: rgba(4, 8, 14, 0.86);
+      backdrop-filter: blur(8px);
+      display: flex; align-items: center; justify-content: center;
+      padding: 14px; z-index: 999; opacity: 1;
+      transition: opacity 0.2s ease; touch-action: none;
+    }
+    .modal-overlay.hidden { opacity: 0; pointer-events: none; }
+
+    .modal-card {
+      width: 100%; max-width: 390px; max-height: 92dvh; overflow-y: auto;
+      background: #131c29;
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      border-radius: 20px; padding: 18px 16px 16px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.75);
+      display: flex; flex-direction: column; gap: 12px; text-align: center;
+    }
+
+    .modal-title { font-size: 18px; font-weight: 800; color: #fff; }
+    .modal-desc { font-size: 12px; color: #94a3b8; line-height: 1.45; }
+
+    .save-info-box {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 12px; padding: 10px 12px;
+      font-size: 12px; color: #e2e8f0;
+      display: flex; flex-direction: column; gap: 5px; text-align: left;
+    }
+    .save-info-row { display: flex; justify-content: space-between; gap: 8px; }
+    .save-info-row span:first-child { color: #8b9bb4; }
+
+    .modal-actions { display: flex; gap: 10px; margin-top: 2px; }
+    .modal-actions .btn { flex: 1; padding: 12px 10px; font-size: 14px; }
+    .btn-continue { background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%); color: #fff; }
+    .btn-restart { background: #1e293b; border: 1px solid rgba(255,255,255,.14); color: #cbd5e1; }
+
+    .diff-grid { display: flex; flex-direction: column; gap: 8px; text-align: left; }
+
+    .diff-option-btn {
+      width: 100%; border-radius: 13px; padding: 10px 12px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: rgba(255, 255, 255, 0.03);
+      color: #f1f5f9; cursor: pointer;
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 8px; font-family: inherit;
+    }
+    .diff-option-btn.opt-easy { border-color: rgba(34,197,94,.45); background: rgba(34,197,94,.1); }
+    .diff-option-btn.opt-normal { border-color: rgba(56,189,248,.45); background: rgba(56,189,248,.1); }
+    .diff-option-btn.opt-hard { border-color: rgba(245,158,11,.45); background: rgba(245,158,11,.1); }
+    .diff-option-btn.opt-hell { border-color: rgba(239,68,68,.5); background: rgba(239,68,68,.12); }
+    .diff-option-btn.opt-nightmare {
+      border-color: rgba(139, 92, 246, 0.68);
+      background: rgba(139, 92, 246, 0.16);
+      box-shadow: inset 0 0 18px rgba(139, 92, 246, 0.08);
+    }
+
+    .diff-opt-left { display: flex; flex-direction: column; gap: 2px; }
+    .diff-opt-name { font-size: 14px; font-weight: 800; }
+    .opt-easy .diff-opt-name { color: #4ade80; }
+    .opt-normal .diff-opt-name { color: #38bdf8; }
+    .opt-hard .diff-opt-name { color: #fbbf24; }
+    .opt-hell .diff-opt-name { color: #f87171; }
+    .opt-nightmare .diff-opt-name { color: #c4b5fd; }
+    .diff-opt-desc { font-size: 11px; color: #94a3b8; }
+    .diff-opt-record {
+      font-size: 11px; font-weight: 700; color: #fde68a;
+      background: rgba(0, 0, 0, 0.3); padding: 3px 7px; border-radius: 7px; white-space: nowrap;
+    }
+
+    @media (max-height: 700px) {
+      .hero-header { padding: 7px 10px; }
+      .hero-title { font-size: 15px; }
+      .hero-sub { display: none; }
+      .game-card { padding: 9px 10px 10px; gap: 6px; }
+      .target-word { font-size: clamp(19px, 3.8vh, 28px); }
+      .btn { padding: 9px 10px; font-size: 13px; }
+      .t9-layout {
+        grid-template-rows: repeat(3, clamp(38px, 6.2vh, 48px));
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- 存档恢复 -->
+  <div class="modal-overlay hidden" id="resumeModal">
+    <div class="modal-card">
+      <div class="modal-title">发现上次游戏记录</div>
+      <div class="modal-desc">已自动保存上次退出前的关卡进度、模式与难度</div>
+      <div class="save-info-box" id="saveInfoBox"></div>
+      <div class="modal-actions">
+        <button class="btn btn-restart" id="btnModalRestart">重新开始</button>
+        <button class="btn btn-continue" id="btnModalContinue">继续游戏</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 难度选择 -->
+  <div class="modal-overlay hidden" id="difficultyModal">
+    <div class="modal-card">
+      <div class="modal-title">选择挑战难度</div>
+      <div class="modal-desc">不同难度限时与失误惩罚不同，选定后从第 1 关开始</div>
+      <div class="diff-grid" id="diffGrid"></div>
+    </div>
+  </div>
+
+  <div class="app-container">
+    <!-- 顶部横幅 -->
+    <div class="hero-header">
+      <div>
+        <div class="hero-title">无字母盲打键盘</div>
+        <div class="hero-sub" id="heroSub">9键 / 26键盲测 · 名言长句挑战</div>
+      </div>
+      <div class="header-record-box">
+        <div class="record-main" id="headerBestCurrent">当前最高：第 0 关</div>
+        <div class="record-sub" id="headerBestOverall">历史最高：第 0 关</div>
+      </div>
+    </div>
+
+    <!-- 主游戏卡片 -->
+    <div class="game-card">
+      <div class="card-top">
+        <div class="top-line-1">
+          <div class="status-left">
+            <span class="dot-green"></span>
+            <span id="levelLabel">第 1 / 72 关 · 盲打挑战</span>
+          </div>
+          <button class="pill-badge reset-btn" id="btnResetSave" title="重选难度并重开">重开</button>
+        </div>
+
+        <div class="top-line-2">
+          <div class="control-group">
+            <div class="pill-badge" id="modeBadge">26 键盲测</div>
+            <button class="pill-badge mode-toggle-btn" id="btnToggleMode">切 9 键 ⇄</button>
+          </div>
+          <div class="control-group">
+            <button class="pill-badge game-mode-btn" id="btnToggleGameMode">经典闯关</button>
+            <div class="difficulty-select-wrap">
+              <select class="difficulty-select diff-normal" id="difficultySelect" title="更换难度（将从第1关重开）">
+                <option value="easy">简单</option>
+                <option value="normal" selected>普通</option>
+                <option value="hard">困难</option>
+                <option value="hell">地狱</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div class="top-line-3" id="endlessBar" style="display:none">
+          <div class="control-group">
+            <span class="mini-label">AI 主题</span>
+            <div class="difficulty-select-wrap">
+              <select class="theme-select" id="themeSelect" title="AI 生成主题">
+                <option value="poetry">古诗词</option>
+                <option value="philosophy">哲理</option>
+                <option value="modern">现代</option>
+                <option value="geek">极客</option>
+              </select>
+            </div>
+          </div>
+          <div class="pill-badge" id="endlessStatBadge" style="color:#d8b4fe;border-color:rgba(168,85,247,.45);background:rgba(168,85,247,.12)">离线引擎就绪</div>
+        </div>
+      </div>
+
+      <!-- 挑战词区域 -->
+      <div class="prompt-section">
+        <div class="round-label" id="roundLabel">本轮挑战</div>
+        <div class="target-word" id="targetWord">点击下方开始</div>
+        <div class="slots-container" id="slotsContainer"></div>
+        <div class="slot-hint">
+          <span id="pinyinCountLabel">全拼等待开始</span>
+        </div>
+      </div>
+
+      <!-- 倒计时 -->
+      <div class="timer-bar-wrap">
+        <div class="timer-info">
+          <span id="timerDescLabel">剩余时间（按句长与难度自适应）</span>
+          <span class="timer-num" id="timerNum">-- s</span>
+        </div>
+        <div class="timer-track">
+          <div class="timer-fill" id="timerFill"></div>
+        </div>
+      </div>
+
+      <!-- 空白键盘 -->
+      <div class="keyboard-board" id="keyboardBoard"></div>
+
+      <!-- 图例 -->
+      <div class="legend-row">
+        <div class="legend-items">
+          <div class="legend-item"><span class="sq green"></span>命中</div>
+          <div class="legend-item"><span class="sq yellow"></span>偏1键</div>
+          <div class="legend-item"><span class="sq red"></span>偏远</div>
+        </div>
+        <div id="bumpLegendText">F/J 保留定位凸起</div>
+      </div>
+
+      <div class="toast-tip" id="toastTip">支持实体键盘盲打或点击空白键</div>
+
+      <div class="actions-row">
+        <button class="btn btn-secondary" id="btnSwitchWord">换个词再试</button>
+        <button class="btn btn-primary start-mode" id="btnMainAction">开始盲打挑战 →</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================
+    // 1. 常量与经典词库
+    // =========================================================
+    const SAVE_KEY = "blind_keyboard_save_v7";
+
+    const WORD_BANK = [
+      { word: "知行合一", pinyin: "zhixingheyi" },
+      { word: "行稳致远", pinyin: "xingwenzhiyuan" },
+      { word: "厚积薄发", pinyin: "houjibofa" },
+      { word: "天道酬勤", pinyin: "tiandaochouqin" },
+      { word: "宁静致远", pinyin: "ningjingzhiyuan" },
+      { word: "上善若水", pinyin: "shangshanruoshui" },
+      { word: "海纳百川", pinyin: "hainabaichuan" },
+      { word: "笃行不怠", pinyin: "duxingbudai" },
+      { word: "厚德载物", pinyin: "houdezaiwu" },
+      { word: "自强不息", pinyin: "ziqiangbuxi" },
+
+      { word: "海内存知己", pinyin: "haineicunzhiji" },
+      { word: "天涯若比邻", pinyin: "tianyaruobilin" },
+      { word: "欲穷千里目", pinyin: "yuqiongqianlimu" },
+      { word: "更上一层楼", pinyin: "gengshangyicenglou" },
+      { word: "会当凌绝顶", pinyin: "huidanglingjueding" },
+      { word: "一览众山小", pinyin: "yilanzhongshanxiao" },
+      { word: "野火烧不尽", pinyin: "yehuoshaobujin" },
+      { word: "春风吹又生", pinyin: "chunfengchuiyousheng" },
+      { word: "落红不是无情物", pinyin: "luohongbushiwuqingwu" },
+      { word: "化作春泥更护花", pinyin: "huazuochunnigenghuhua" },
+      { word: "不畏浮云遮望眼", pinyin: "buweifuyunzhewangyan" },
+      { word: "自缘身在最高层", pinyin: "ziyuanshenzaizuigaoceng" },
+      { word: "问渠那得清如许", pinyin: "wenqunadeqingruxu" },
+      { word: "为有源头活水来", pinyin: "weiyouyuantouhuoshuilai" },
+      { word: "长风破浪会有时", pinyin: "changfengpolanghuiyoushi" },
+      { word: "直挂云帆济沧海", pinyin: "zhiguayunfanjicanghai" },
+      { word: "竹外桃花三两枝", pinyin: "zhuwaitaohuasanliangzhi" },
+      { word: "春江水暖鸭先知", pinyin: "chunjiangshuinuanyaxianzhi" },
+
+      { word: "星光不问赶路人", pinyin: "xingguangbuwenganluren" },
+      { word: "时光不负有心人", pinyin: "shiguangbufuyouxinren" },
+      { word: "宝剑锋从磨砺出", pinyin: "baojianfengcongmolichu" },
+      { word: "梅花香自苦寒来", pinyin: "meihuaxiangzikuhanlai" },
+      { word: "千磨万击还坚劲", pinyin: "qianmowanjihuanjianjin" },
+      { word: "任尔东西南北风", pinyin: "renerdongxinanbeifeng" },
+      { word: "天生我材必有用", pinyin: "tianshengwocaibiyouyong" },
+      { word: "千金散尽还复来", pinyin: "qianjinsanjinhuanfulai" },
+      { word: "山重水复疑无路", pinyin: "shanchongshuifuyiwulu" },
+      { word: "柳暗花明又一村", pinyin: "liuanhuamingyouyicun" },
+      { word: "纸上得来终觉浅", pinyin: "zhishangdelaizhongjueqian" },
+      { word: "绝知此事要躬行", pinyin: "juezhicishiyaogongxing" },
+      { word: "莫愁前路无知己", pinyin: "mochouqianluwuzhiji" },
+      { word: "天下谁人不识君", pinyin: "tianxiashuirenbushijun" },
+      { word: "春风得意马蹄疾", pinyin: "chunfengdeyimatiji" },
+      { word: "一日看尽长安花", pinyin: "yirikanjinchanganhua" },
+      { word: "沉舟侧畔千帆过", pinyin: "chenzhoucepanqianfanguo" },
+      { word: "病树前头万木春", pinyin: "bingshuqiantouwanmuchun" },
+      { word: "人生自古谁无死", pinyin: "renshengziguishewusi" },
+      { word: "留取丹心照汗青", pinyin: "liuqudanxinzhaohanqing" },
+      { word: "未觉池塘春草梦", pinyin: "weijuechitangchuncaomeng" },
+      { word: "阶前梧叶已秋声", pinyin: "jieqianwuyeyiqiusheng" },
+
+      { word: "路漫漫其修远兮", pinyin: "lumanmanqixiuyuanxi" },
+      { word: "吾将上下而求索", pinyin: "wujiangshangxiaerqiusuo" },
+      { word: "道阻且长行则将至", pinyin: "daozuqiechangxingzejiangzhi" },
+      { word: "行而不辍未来可期", pinyin: "xingerbuchuoweilaikeqi" },
+      { word: "千里之行始于足下", pinyin: "qianlizhixingshiyuzuxia" },
+      { word: "不积跬步无以至千里", pinyin: "bujikuibuwuyizhiqianli" },
+      { word: "有志者事竟成", pinyin: "youzhizheshijingcheng" },
+      { word: "苦心人天不负", pinyin: "kuxinrentianbufu" },
+      { word: "采菊东篱下悠然见南山", pinyin: "caijudonglixiayouranjianshan" },
+      { word: "山气日夕佳飞鸟相与还", pinyin: "shanqirixijiafeiniaoxiangyuhuan" },
+      { word: "人生如逆旅我亦是行人", pinyin: "renshengrunilvwoyishixingren" },
+      { word: "知不足而奋进望远山而力行", pinyin: "zhibuzuerfenjinwangyuanshanerlixing" },
+      { word: "天行健君子以自强不息", pinyin: "tianxingjianjunziyiziqiangbuxi" },
+      { word: "地势坤君子以厚德载物", pinyin: "dishikunjunziyihoudezaiwu" },
+      { word: "莫听穿林打叶声何妨吟啸且徐行", pinyin: "motingchuanlindayeshenghefangyinxiaogiexuxing" },
+      { word: "回首向来萧瑟处归去也无风雨也无晴", pinyin: "huishouxianglaixiaosechuguiquyewufengyuyewuqing" },
+      { word: "粗缯大布裹生涯腹有诗书气自华", pinyin: "cuzengdabuguoshengyafuyoushishuqizihua" },
+      { word: "长风破浪会有时直挂云帆济沧海", pinyin: "changfengpolanghuiyoushizhiguayunfanjicanghai" },
+      { word: "宝剑锋从磨砺出梅花香自苦寒来", pinyin: "baojianfengcongmolichumeihuaxiangzikuhanlai" },
+      { word: "千磨万击还坚劲任尔东西南北风", pinyin: "qianmowanjihuanjianjinrenerdongxinanbeifeng" },
+      { word: "落红不是无情物化作春泥更护花", pinyin: "luohongbushiwuqingwuhuazuochunnigenghuhua" },
+      { word: "纸上得来终觉浅绝知此事要躬行", pinyin: "zhishangdelaizhongjueqianjuezhicishiyaogongxing" }
+    ];
+
+    const DIFFICULTY_CONFIG = {
+      easy: { key: "easy", label: "简单", desc: "时间适中偏紧，适合熟悉盲打节奏", penaltyMult: 1 },
+      normal: { key: "normal", label: "普通", desc: "紧凑限时，标准盲打压力", penaltyMult: 1 },
+      hard: { key: "hard", label: "困难", desc: "短促限时；无尽模式失败退 1 关", penaltyMult: 1 },
+      hell: { key: "hell", label: "地狱", desc: "极短限时；按错双倍惩罚，连续失败退 n 关", penaltyMult: 2 },
+      nightmare: { key: "nightmare", label: "梦魇", desc: "极限限时；失败直接返回第 1 关（仅无尽模式）", penaltyMult: 2 }
+    };
+
+    // =========================================================
+    // 2. 键盘布局与坐标
+    // =========================================================
+    const KEY_ROWS_9 = ["1","2","3","4","5","6","7","8","9"];
+
+    const COORDS_26 = {
+      q: [0, 0], w: [0, 1], e: [0, 2], r: [0, 3], t: [0, 4], y: [0, 5], u: [0, 6], i: [0, 7], o: [0, 8], p: [0, 9],
+      a: [1, 0.55], s: [1, 1.55], d: [1, 2.55], f: [1, 3.55], g: [1, 4.55], h: [1, 5.55], j: [1, 6.55], k: [1, 7.55], l: [1, 8.55],
+      z: [2, 1.95], x: [2, 2.95], c: [2, 3.95], v: [2, 4.95], b: [2, 5.95], n: [2, 6.95], m: [2, 7.95],
+      backspace: [2, 9.2]
+    };
+
+    const COORDS_9 = {
+      1: [0, 0], 2: [0, 1], 3: [0, 2],
+      4: [1, 0], 5: [1, 1], 6: [1, 2],
+      7: [2, 0], 8: [2, 1], 9: [2, 2],
+      backspace: [1, 3.3]
+    };
+
+    const LETTER_TO_T9 = {
+      a: "2", b: "2", c: "2",
+      d: "3", e: "3", f: "3",
+      g: "4", h: "4", i: "4",
+      j: "5", k: "5", l: "5",
+      m: "6", n: "6", o: "6",
+      p: "7", q: "7", r: "7", s: "7",
+      t: "8", u: "8", v: "8",
+      w: "9", x: "9", y: "9", z: "9"
+    };
+
+    // =========================================================
+    // 3. 离线 AI 生成引擎：主题词块库
+    // =========================================================
+    const GEN_THEMES = {
+      poetry: { label: "古诗词", desc: "意象对仗与山水风月" },
+      philosophy: { label: "哲理", desc: "初心岁月与行路悟道" },
+      modern: { label: "现代", desc: "城市日常与生活片段" },
+      geek: { label: "极客", desc: "代码终端与系统调度" }
+    };
+
+    const GEN_CATEGORIES = {
+      poetry: {
+        IMG: [
+          ["清风","qingfeng"],["明月","mingyue"],["青山","qingshan"],["流水","liushui"],
+          ["孤舟","guzhou"],["寒江","hanjiang"],["暮雪","muxue"],["长亭","changting"],
+          ["古道","gudao"],["西风","xifeng"],["疏影","shuying"],["暗香","anxiang"],
+          ["落花","luohua"],["飞鸟","feiniao"],["远山","yuanshan"],["近水","jinshui"],
+          ["朝露","zhaolu"],["晚霞","wanxia"],["星河","xinghe"],["沧海","canghai"],
+          ["白云","baiyun"],["苍松","cangsong"],["翠竹","cuizhu"],["寒梅","hanmei"],
+          ["幽兰","youlan"],["秋水","qiushui"],["春风","chunfeng"],["夏雨","xiayu"],
+          ["冬雪","dongxue"],["松风","songfeng"],["竹影","zhuying"],["梅香","meixiang"],
+          ["兰舟","lanzhou"],["孤雁","guyan"],["残阳","canyang"],["晨曦","chenxi"],
+          ["烟雨","yanyu"],["霜天","shuangtian"],["雪夜","xueye"],["花影","huaying"],
+          ["月华","yuehua"],["江枫","jiangfeng"],["渔火","yuhuo"],["松涛","songtao"],
+          ["云海","yunhai"],["石径","shijing"],["苔痕","taihen"],["竹篱","zhuli"],
+          ["茅檐","maoyan"],["柴门","chaimen"],["菊香","juxiang"],["荷风","hefeng"],
+          ["柳絮","liuxu"],["菱歌","lingge"],["暮色","muse"],["晨钟","chenzhong"],
+          ["暮鼓","mugu"],["晚钟","wanzhong"],["秋月","qiuyue"],["春花","chunhua"],
+          ["野渡","yedu"],["山村","shancun"],["渔舟","yuzhou"],["樵歌","qiaoge"],
+          ["松月","songyue"],["竹月","zhuyue"],["梅雪","meixue"],["兰雪","lanxue"]
+        ],
+        V1: [
+          ["照","zhao"],["映","ying"],["落","luo"],["生","sheng"],["起","qi"],
+          ["过","guo"],["入","ru"],["满","man"],["送","song"],["随","sui"],
+          ["共","gong"],["伴","ban"],["渡","du"],["归","gui"],["拂","fu"],
+          ["染","ran"],["绕","rao"],["连","lian"],["接","jie"],["衔","xian"],
+          ["含","han"],["凝","ning"],["浮","fu"],["沉","chen"],["暖","nuan"]
+        ],
+        A1: [
+          ["清","qing"],["明","ming"],["寒","han"],["幽","you"],["远","yuan"],
+          ["深","shen"],["静","jing"],["淡","dan"],["疏","shu"],["轻","qing"],
+          ["孤","gu"],["半","ban"],["一","yi"],["千","qian"],["万","wan"]
+        ],
+        NUM: [
+          ["一","yi"],["半","ban"],["千","qian"],["万","wan"],["几","ji"],
+          ["三","san"],["两","liang"],["孤","gu"],["独","du"],["满","man"],["尽","jin"]
+        ]
+      },
+
+      philosophy: {
+        ABS: [
+          ["初心","chuxin"],["岁月","suiyue"],["时光","shiguang"],["风雨","fengyu"],
+          ["长路","changlu"],["微光","weiguang"],["星辰","xingchen"],["山海","shanhai"],
+          ["行囊","xingnang"],["答案","daan"],["热爱","reai"],["坚持","jianchi"],
+          ["沉静","chenjing"],["从容","congrong"],["笃定","duding"],["清醒","qingxing"],
+          ["温柔","wenrou"],["锋芒","fengmang"],["沉默","chenmo"],["生长","shengzhang"],
+          ["绽放","zhanfang"],["脚步","jiaobu"],["方向","fangxiang"],["心灯","xindeng"],
+          ["归途","guitu"],["细流","xiliu"],["磐石","panshi"],["浮云","fuyun"],
+          ["灯火","denghuo"],["晨光","chenguang"],["夜色","yese"],["微尘","weichen"],
+          ["种子","zhongzi"],["根须","genxu"],["溪流","xiliu"],["行迹","xingji"],
+          ["远方","yuanfang"],["昨日","zuori"],["明天","mingtian"],["此刻","cike"],
+          ["心底","xindi"],["希望","xiwang"],["力量","liliang"],["勇气","yongqi"],
+          ["信念","xinnian"],["故事","gushi"],["风景","fengjing"],["江湖","jianghu"],
+          ["人间","renjian"]
+        ],
+        MOD: [
+          ["自","zi"],["方","fang"],["可","ke"],["能","neng"],["不","bu"],
+          ["亦","yi"],["且","qie"],["并","bing"],["更","geng"],["终","zhong"],
+          ["常","chang"],["总","zong"],["仍","reng"],["都","dou"],["才","cai"],
+          ["即","ji"],["便","bian"],["须","xu"],["应","ying"],["当","dang"],
+          ["肯","ken"],["已","yi"],["未","wei"],["曾","ceng"],["正","zheng"],
+          ["在","zai"],["将","jiang"],["要","yao"],["会","hui"],["敢","gan"],["愿","yuan"]
+        ],
+        ACT: [
+          ["负","fu"],["照","zhao"],["行","xing"],["藏","cang"],["成","cheng"],
+          ["抵","di"],["见","jian"],["养","yang"],["渡","du"],["守","shou"],
+          ["问","wen"],["暖","nuan"],["遮","zhe"],["扎","zha"],["归","gui"],
+          ["有","you"],["燃","ran"],["亮","liang"],["开","kai"],["结","jie"],
+          ["落","luo"],["生","sheng"],["起","qi"],["来","lai"],["去","qu"],
+          ["往","wang"],["过","guo"],["入","ru"],["满","man"],["送","song"],
+          ["随","sui"],["共","gong"],["伴","ban"],["映","ying"],["带","dai"],
+          ["给","gei"],["留","liu"],["存","cun"],["化","hua"],["变","bian"],
+          ["为","wei"],["做","zuo"],["作","zuo"],["当","dang"],["撑","cheng"],
+          ["扛","kang"],["追","zhui"],["念","nian"],["盼","pan"],["惜","xi"],
+          ["争","zheng"],["修","xiu"],["磨","mo"],["悟","wu"],["醒","xing"],
+          ["谢","xie"],["灭","mie"],["断","duan"],["续","xu"],["破","po"],["立","li"]
+        ],
+        PHR4: [
+          ["不慌不忙","buhuangbumang"],["不疾不徐","bujibuxu"],["不骄不躁","bujiaobuzao"],
+          ["不卑不亢","bubeibukang"],["不屈不挠","buqubunao"],["不闻不问","buwenbuwen"],
+          ["不舍不弃","bushebuqi"],["不惊不扰","bujingburao"],["不偏不倚","bupianbuyi"],
+          ["不增不减","buzengbujian"],["不生不灭","bushengbumie"],["不即不离","bujibuli"],
+          ["不紧不慢","bujinbuman"],["不痛不痒","butongbuyang"],["不深不浅","bushenbuqian"],
+          ["不轻不重","buqingbuzhong"],["不远不近","buyuanbujin"],["不高不低","bugaobudi"],
+          ["不冷不热","bulengbure"],["不温不火","buwenbuhuo"],["不蔓不枝","bumanbuzhi"],
+          ["不伦不类","bulunbulei"]
+        ]
+      },
+
+      modern: {
+        THING: [
+          ["城市","chengshi"],["地铁","ditie"],["咖啡","kafei"],["窗台","chuangtai"],
+          ["路口","lukou"],["街灯","jiedeng"],["雨伞","yusan"],["耳机","erji"],
+          ["行李","xingli"],["车票","chepiao"],["早安","zaoan"],["晚安","wanan"],
+          ["远方","yuanfang"],["房间","fangjian"],["书页","shuye"],["日历","rili"],
+          ["照片","zhaopian"],["键盘","jianpan"],["屏幕","pingmu"],["傍晚","bangwan"],
+          ["清晨","qingchen"],["深夜","shenye"],["灯火","denghuo"],["人群","renqun"],
+          ["故事","gushi"],["方向","fangxiang"],["答案","daan"],["时间","shijian"],
+          ["心情","xinqing"],["站台","zhantai"],["楼梯","louti"],["屋顶","wuding"],
+          ["阳台","yangtai"],["信封","xinfeng"],["短信","duanxin"],["号码","haoma"],
+          ["约定","yueding"],["旅程","lvcheng"],["车窗","chechuang"],["风景","fengjing"],
+          ["汽水","qishui"],["面包","mianbao"],["夜宵","yexiao"],["帐篷","zhangpeng"],
+          ["公路","gonglu"],["山野","shanye"],["海边","haibian"],["草地","caodi"],
+          ["烟花","yanhua"],["气球","qiqiu"],["晚风","wanfeng"],["晨曦","chenxi"],
+          ["路灯","ludeng"],["车站","chezhan"],["站牌","zhanpai"],["书桌","shuzhuo"],
+          ["台灯","taideng"],["窗帘","chuanglian"],["沙发","shafa"],["地毯","ditan"],
+          ["镜子","jingzi"],["相框","xiangkuang"],["花盆","huapen"],["盆栽","penzai"],
+          ["水杯","shuibei"],["茶壶","chahu"],["饭盒","fanhe"],["筷子","kuaizi"],
+          ["勺子","shaozi"],["盘子","panzi"],["碗筷","wankuai"],["早餐","zaocan"],
+          ["午餐","wucan"],["晚餐","wancan"],["菜单","caidan"],["账单","zhangdan"],
+          ["收据","shouju"],["发票","fapiao"],["钱包","qianbao"],["钥匙","yaoshi"],
+          ["门卡","menka"],["便利店","bianlidian"],["红绿灯","honglvdeng"],["末班车","mobanche"],
+          ["摩天轮","motianlun"],["游乐场","youlechang"],["电影院","dianyingyuan"],
+          ["图书馆","tushuguan"],["咖啡馆","kafeiguan"],["笔记本","bijiben"],
+          ["自行车","zixingche"],["公交车","gongjiaoche"],["行李箱","xinglixiang"],
+          ["便利贴","bianlitie"]
+        ],
+        VERB: [
+          ["路过","luguo"],["写着","xiezhe"],["藏着","cangzhe"],["等着","dengzhe"],
+          ["遇见","yujian"],["告别","gaobie"],["出发","chufa"],["抵达","dida"],
+          ["翻开","fankai"],["写下","xiexia"],["记得","jide"],["忘记","wangji"],
+          ["听见","tingjian"],["看见","kanjian"],["想起","xiangqi"],["放下","fangxia"],
+          ["带走","daizou"],["留下","liuxia"],["继续","jixu"],["停靠","tingkao"],
+          ["亮起","liangqi"],["熄灭","ximie"],["播放","bofang"],["暂停","zanting"],
+          ["循环","xunhuan"],["折返","zhefan"],["穿过","chuanguo"],["绕过","raoguo"],
+          ["靠近","kaojin"],["远离","yuanli"],["拥抱","yongbao"],["挥手","huishou"],
+          ["微笑","weixiao"],["发呆","fadai"],["沉默","chenmo"],["奔跑","benpao"],
+          ["散步","sanbu"],["熬夜","aoye"],["早起","zaoqi"],["加班","jiaban"],
+          ["通勤","tongqin"],["排队","paidui"],["等待","dengdai"],["刷屏","shuaping"],
+          ["充电","chongdian"],["关机","guanji"],["重启","chongqi"],["登录","denglu"],
+          ["退出","tuichu"],["保存","baocun"],["删除","shanchu"],["收藏","shoucang"],
+          ["分享","fenxiang"],["点赞","dianzan"],["评论","pinglun"],["关注","guanzhu"],
+          ["取关","quguan"],["下单","xiadan"],["发货","fahuo"],["收货","shouhuo"],
+          ["签收","qianshou"],["拆封","chaifeng"],["打包","dabao"],["寄出","jichu"],
+          ["收到","shoudao"],["回复","huifu"],["置顶","zhiding"],["屏蔽","pingbi"],
+          ["撤回","chehui"],["转发","zhuanfa"]
+        ],
+        MOD: [
+          ["在","zai"],["里","li"],["上","shang"],["下","xia"],["中","zhong"],
+          ["外","wai"],["前","qian"],["后","hou"],["边","bian"],["旁","pang"],
+          ["间","jian"],["时","shi"],["刻","ke"],["便","bian"],["就","jiu"],
+          ["才","cai"],["又","you"],["也","ye"],["还","hai"],["都","dou"],
+          ["总","zong"],["常","chang"],["会","hui"],["要","yao"],["想","xiang"],
+          ["能","neng"],["可","ke"],["不","bu"],["没","mei"],["别","bie"],
+          ["请","qing"],["让","rang"],["给","gei"],["把","ba"],["被","bei"],
+          ["向","xiang"],["往","wang"],["从","cong"],["到","dao"],["跟","gen"],
+          ["和","he"],["与","yu"],["同","tong"]
+        ]
+      },
+
+      geek: {
+        TECH: [
+          ["代码","daima"],["终端","zhongduan"],["键盘","jianpan"],["芯片","xinpian"],
+          ["路由","luyou"],["日志","rizhi"],["分支","fenzhi"],["提交","tijiao"],
+          ["版本","banben"],["接口","jiekou"],["缓存","huancun"],["进程","jincheng"],
+          ["线程","xiancheng"],["命令","mingling"],["脚本","jiaoben"],["参数","canshu"],
+          ["变量","bianliang"],["函数","hanshu"],["指针","zhizhen"],["字节","zijie"],
+          ["比特","bite"],["协议","xieyi"],["链路","lianlu"],["信号","xinhao"],
+          ["时钟","shizhong"],["队列","duilie"],["栈","zhan"],["哈希","hashi"],
+          ["密钥","miyue"],["算法","suanfa"],["模型","moxing"],["矩阵","juzhen"],
+          ["向量","xiangliang"],["数据","shuju"],["云端","yunduan"],["离线","lixian"],
+          ["内核","neihe"],["镜像","jingxiang"],["配置","peizhi"],["端口","duankou"],
+          ["域名","yuming"],["证书","zhengshu"],["令牌","lingpai"],["会话","huihua"],
+          ["连接","lianjie"],["请求","qingqiu"],["响应","xiangying"],["状态","zhuangtai"],
+          ["错误","cuowu"],["异常","yichang"],["堆栈","duizhan"],["内存","neicun"],
+          ["磁盘","cipan"],["网络","wangluo"],["节点","jiedian"],["集群","jiqun"],
+          ["容器","rongqi"],["钩子","gouzi"],["回调","huidiao"],["事件","shijian"],
+          ["消息","xiaoxi"],["主题","zhuti"],["订阅","dingyue"],["发布","fabu"],
+          ["负载","fuzai"],["限流","xianliu"],["熔断","rongduan"],["降级","jiangji"],
+          ["重试","chongshi"],["超时","chaoshi"],["心跳","xintiao"],["探针","tanzhen"],
+          ["灰度","huidu"],["蓝绿","lanlv"],["流水线","liushuixian"]
+        ],
+        GVERB: [
+          ["执行","zhixing"],["加载","jiazai"],["编译","bianyi"],["运行","yunxing"],
+          ["调试","tiaoshi"],["提交","tijiao"],["合并","hebing"],["部署","bushu"],
+          ["加密","jiama"],["解密","jiemi"],["校验","jiaoyan"],["同步","tongbu"],
+          ["重启","chongqi"],["回滚","huigun"],["索引","suoyin"],["分发","fenfa"],
+          ["解析","jiexi"],["渲染","xuanran"],["调度","diaodu"],["阻塞","zuse"],
+          ["唤醒","huanxing"],["监听","jianting"],["触发","chufa"],["拦截","lanjie"],
+          ["过滤","guolv"],["排序","paixu"],["聚合","juhe"],["压缩","yasuo"],
+          ["解压","jieya"],["缓存","huancun"],["预取","yuqu"],["刷新","shuaxin"],
+          ["拉取","laqu"],["推送","tuisong"],["写入","xieru"],["读取","duqu"],
+          ["扫描","saomiao"],["匹配","pipei"],["映射","yingshe"],["绑定","bangding"],
+          ["解绑","jiebang"],["注册","zhuce"],["注销","zhuxiao"],["登录","denglu"],
+          ["鉴权","jianquan"],["签名","qianming"],["验签","yanqian"],["握手","woshou"],
+          ["重连","chonglian"],["断开","duankai"],["超时","chaoshi"],["重试","chongshi"],
+          ["熔断","rongduan"],["降级","jiangji"],["限流","xianliu"],["扩容","kuorong"],
+          ["缩容","suorong"],["迁移","qianyi"],["备份","beifen"],["恢复","huifu"],
+          ["回放","huifang"],["追踪","zhuizong"],["采样","caiyang"],["上报","shangbao"],
+          ["告警","gaojing"],["通知","tongzhi"],["轮询","lunxun"],["心跳","xintiao"],
+          ["探活","tanhuo"],["灰度","huidu"],["发布","fabu"],["训练","xunlian"],
+          ["推理","tuili"],["量化","lianghua"],["裁剪","caijian"],["蒸馏","zhengliu"],
+          ["微调","weidiao"]
+        ],
+        GMOD: [
+          ["在","zai"],["里","li"],["中","zhong"],["上","shang"],["下","xia"],
+          ["前","qian"],["后","hou"],["时","shi"],["即","ji"],["便","bian"],
+          ["就","jiu"],["才","cai"],["又","you"],["也","ye"],["还","hai"],
+          ["都","dou"],["总","zong"],["常","chang"],["会","hui"],["要","yao"],
+          ["可","ke"],["能","neng"],["不","bu"],["没","mei"],["别","bie"],
+          ["请","qing"],["让","rang"],["给","gei"],["把","ba"],["被","bei"],
+          ["向","xiang"],["往","wang"],["从","cong"],["到","dao"],["跟","gen"],
+          ["和","he"],["与","yu"],["同","tong"],["的","de"]
+        ]
+      }
+    };
+
+    const GEN_TEMPLATES = {
+      poetry: [
+        "{IMG}{IMG}",
+        "{IMG}{IMG}{IMG}",
+        "{IMG}{V1}{IMG}",
+        "{A1}{IMG}{V1}{IMG}",
+        "{IMG}{IMG}{V1}{IMG}",
+        "{IMG}{IMG}{IMG}{IMG}",
+        "{NUM}{IMG}{V1}{IMG}",
+        "{IMG}{V1}{IMG}{V1}"
+      ],
+      philosophy: [
+        "{ABS}{MOD}{ACT}{ABS}",
+        "{PHR4}{MOD}{ACT}{ABS}",
+        "{ABS}{MOD}{ACT}{ABS}{MOD}{ACT}{ABS}"
+      ],
+      modern: [
+        "{VERB}{THING}",
+        "{VERB}{VERB}",
+        "{THING}{MOD}{VERB}",
+        "{THING}{MOD}{VERB}{VERB}",
+        "{VERB}{THING}{MOD}{VERB}"
+      ],
+      geek: [
+        "{TECH}{GMOD}{GVERB}",
+        "{GVERB}{TECH}",
+        "{GVERB}{TECH}{GMOD}{GVERB}",
+        "{TECH}{GVERB}"
+      ]
+    };
+
+    // =========================================================
+    // 4. 游戏状态
+    // =========================================================
+    let level = 1;
+    let difficulty = "normal";
+    let inputMode = "26";
+    let mode = "classic";
+    let theme = "poetry";
+
+    let usedWords = new Set();
+    let usedFingerprints = new Set();
+
+    let currentItem = null;
+    let currentPinyin = "";
+    let inputIndex = 0;
+    let timeLimit = 24;
+    let timeLeft = 24;
+    let timerId = null;
+    let lastTickTime = 0;
+    let gameState = "idle";
+
+    let records = { easy: 0, normal: 0, hard: 0, hell: 0, nightmare: 0 };
+    let endlessRecords = { bestLevel: 0, bestStreak: 0, totalKeys: 0, bestRemain: 0 };
+    let currentStreak = 0;
+    let recentResults = [];
+
+    // 无尽模式连续失败计数 & 失败后重试时是否沿用同一词
+    let consecutiveFails = 0;
+    let pendingRetrySameWord = false;
+
+    // DOM
+    const resumeModal = document.getElementById("resumeModal");
+    const saveInfoBox = document.getElementById("saveInfoBox");
+    const btnModalRestart = document.getElementById("btnModalRestart");
+    const btnModalContinue = document.getElementById("btnModalContinue");
+    const difficultyModal = document.getElementById("difficultyModal");
+    const diffGrid = document.getElementById("diffGrid");
+
+    const heroSub = document.getElementById("heroSub");
+    const headerBestCurrent = document.getElementById("headerBestCurrent");
+    const headerBestOverall = document.getElementById("headerBestOverall");
+    const levelLabel = document.getElementById("levelLabel");
+    const modeBadge = document.getElementById("modeBadge");
+    const btnToggleMode = document.getElementById("btnToggleMode");
+    const btnToggleGameMode = document.getElementById("btnToggleGameMode");
+    const difficultySelect = document.getElementById("difficultySelect");
+    const themeSelect = document.getElementById("themeSelect");
+    const endlessBar = document.getElementById("endlessBar");
+    const endlessStatBadge = document.getElementById("endlessStatBadge");
+    const btnResetSave = document.getElementById("btnResetSave");
+    const roundLabel = document.getElementById("roundLabel");
+    const targetWordEl = document.getElementById("targetWord");
+    const slotsContainer = document.getElementById("slotsContainer");
+    const pinyinCountLabel = document.getElementById("pinyinCountLabel");
+    const timerDescLabel = document.getElementById("timerDescLabel");
+    const timerNum = document.getElementById("timerNum");
+    const timerFill = document.getElementById("timerFill");
+    const keyboardBoard = document.getElementById("keyboardBoard");
+    const bumpLegendText = document.getElementById("bumpLegendText");
+    const toastTip = document.getElementById("toastTip");
+    const btnSwitchWord = document.getElementById("btnSwitchWord");
+    const btnMainAction = document.getElementById("btnMainAction");
+
+    let keyElements = {};
+
+    document.addEventListener("touchmove", (e) => { e.preventDefault(); }, { passive: false });
+    window.addEventListener("contextmenu", (e) => e.preventDefault());
+
+    // =========================================================
+    // 5. 难度可用性与选项同步
+    // =========================================================
+    function getAvailableDifficultyKeys() {
+      return mode === "endless"
+        ? ["easy", "normal", "hard", "hell", "nightmare"]
+        : ["easy", "normal", "hard", "hell"];
+    }
+
+    function isDifficultyAllowed(key, curMode = mode) {
+      if (!DIFFICULTY_CONFIG[key]) return false;
+      if (key === "nightmare") return curMode === "endless";
+      return true;
+    }
+
+    function ensureDifficultyValid() {
+      if (!isDifficultyAllowed(difficulty, mode)) {
+        difficulty = "normal";
+      }
+    }
+
+    function updateDifficultySelectOptions() {
+      ensureDifficultyValid();
+      const keys = getAvailableDifficultyKeys();
+      difficultySelect.innerHTML = keys
+        .map(k => `<option value="${k}">${DIFFICULTY_CONFIG[k].label}</option>`)
+        .join("");
+      difficultySelect.value = difficulty;
+      difficultySelect.className = `difficulty-select diff-${difficulty}`;
+    }
+
+    // =========================================================
+    // 6. 离线 AI 生成引擎核心
+    // =========================================================
+    function fingerprint(item) {
+      return item.word + "|" + item.pinyin;
+    }
+
+    function scoreComplexity(word, py) {
+      let score = py.length * 1.0;
+      let lastDigit = null;
+      for (const ch of py) {
+        const d = LETTER_TO_T9[ch] || "0";
+        if (d === lastDigit) score += 0.45;
+        lastDigit = d;
+      }
+      const tri = (py.match(/zh|ch|sh/g) || []).length;
+      score += tri * 0.55;
+      const rare = (py.match(/[vqxzjk]/g) || []).length;
+      score += rare * 0.22;
+      return score;
+    }
+
+    function instantiateTemplate(tpl, cats) {
+      const parts = tpl.split(/(\{[A-Z0-9_]+\})/);
+      let word = "";
+      let py = "";
+      const usedBlocks = new Set();
+
+      for (const part of parts) {
+        if (!part) continue;
+        const m = part.match(/^\{([A-Z0-9_]+)\}$/);
+        if (!m) return null;
+        const cat = m[1];
+        const pool = cats[cat];
+        if (!pool || !pool.length) return null;
+
+        let chosen = null;
+        for (let t = 0; t < 18; t++) {
+          const cand = pool[Math.floor(Math.random() * pool.length)];
+          if (usedBlocks.has(cand[0])) continue;
+          if (word.includes(cand[0][0])) continue;
+          chosen = cand;
+          break;
+        }
+        if (!chosen) {
+          for (let t = 0; t < 18; t++) {
+            const cand = pool[Math.floor(Math.random() * pool.length)];
+            if (usedBlocks.has(cand[0])) continue;
+            chosen = cand;
+            break;
+          }
+        }
+        if (!chosen) return null;
+
+        usedBlocks.add(chosen[0]);
+        word += chosen[0];
+        py += chosen[1];
+      }
+
+      return { word, pinyin: py };
+    }
+
+    function generateCandidates(themeKey, count) {
+      const tpls = GEN_TEMPLATES[themeKey];
+      const cats = GEN_CATEGORIES[themeKey];
+      const results = [];
+      let guard = 0;
+      while (results.length < count && guard < count * 6) {
+        guard++;
+        const tpl = tpls[Math.floor(Math.random() * tpls.length)];
+        const item = instantiateTemplate(tpl, cats);
+        if (!item) continue;
+
+        const { word, pinyin } = item;
+        if (word.length < 4 || word.length > 20) continue;
+        if (!/^[\u4e00-\u9fa5]+$/.test(word)) continue;
+        if (!/^[a-z]+$/.test(pinyin)) continue;
+
+        const cc = {};
+        let maxDup = 0;
+        for (const ch of word) {
+          cc[ch] = (cc[ch] || 0) + 1;
+          if (cc[ch] > maxDup) maxDup = cc[ch];
+        }
+        if (maxDup > 2) continue;
+        if (/[a-z]\1\1/.test(pinyin)) continue;
+
+        item.complexity = scoreComplexity(word, pinyin);
+        results.push(item);
+      }
+      return results;
+    }
+
+    function getAdaptiveFactor() {
+      if (recentResults.length < 2) return 1;
+      const avgRemain = recentResults.reduce((s, r) => s + r.remainRatio, 0) / recentResults.length;
+      const fails = recentResults.filter(r => r.failed).length;
+      let f = 1;
+      if (fails >= 2) f -= 0.12;
+      else if (avgRemain > 0.5) f += 0.08;
+      else if (avgRemain > 0.35) f += 0.04;
+      if (difficulty === "hell" || difficulty === "nightmare") f = Math.max(0.95, f);
+      return Math.max(0.82, Math.min(1.15, f));
+    }
+
+    function getTargetPinyinLen(lv) {
+      const base = 8 + lv * 0.48;
+      const clamped = Math.min(42, Math.max(10, base));
+      return Math.round(clamped * getAdaptiveFactor());
+    }
+
+    function pickGeneratedWord(lv, excludeWord = null) {
+      const targetLen = getTargetPinyinLen(lv);
+
+      for (let attempt = 0; attempt < 3; attempt++) {
+        const pool = generateCandidates(theme, 16);
+        if (!pool.length) continue;
+
+        const filtered = pool.filter(c =>
+          c.word !== excludeWord &&
+          !usedFingerprints.has(fingerprint(c))
+        );
+        if (!filtered.length) continue;
+
+        filtered.sort((a, b) =>
+          Math.abs(a.pinyin.length - targetLen) - Math.abs(b.pinyin.length - targetLen)
+        );
+        const chosen = filtered[0];
+        usedFingerprints.add(fingerprint(chosen));
+
+        if (usedFingerprints.size > 320) {
+          const arr = Array.from(usedFingerprints);
+          usedFingerprints = new Set(arr.slice(arr.length - 220));
+        }
+        return { word: chosen.word, pinyin: chosen.pinyin, complexity: chosen.complexity };
+      }
+
+      return pickWordForLevel(lv, excludeWord);
+    }
+
+    // =========================================================
+    // 7. 经典词库选取
+    // =========================================================
+    function pickWordForLevel(lv, excludeWord = null) {
+      if (lv <= WORD_BANK.length) {
+        const preferred = WORD_BANK[lv - 1];
+        if (preferred && preferred.word !== excludeWord && !usedWords.has(preferred.word)) {
+          usedWords.add(preferred.word);
+          return { word: preferred.word, pinyin: preferred.pinyin };
+        }
+      }
+
+      let candidates = WORD_BANK.filter(
+        (item) => !usedWords.has(item.word) && item.word !== excludeWord
+      );
+
+      if (candidates.length === 0) {
+        usedWords.clear();
+        candidates = WORD_BANK.filter((item) => item.word !== excludeWord);
+      }
+
+      const chosen = candidates[Math.floor(Math.random() * candidates.length)];
+      usedWords.add(chosen.word);
+      return { word: chosen.word, pinyin: chosen.pinyin };
+    }
+
+    // =========================================================
+    // 8. 存档与记录
+    // =========================================================
+    function getOverallBest() {
+      // 经典闯关的整体历史最高（不含梦魇）
+      return Math.max(records.easy || 0, records.normal || 0, records.hard || 0, records.hell || 0);
+    }
+
+    function updateBestRecordOnEnterLevel(lv) {
+      if (mode === "endless") {
+        if (lv > endlessRecords.bestLevel) endlessRecords.bestLevel = lv;
+      } else {
+        if (!records[difficulty] || lv > records[difficulty]) records[difficulty] = lv;
+      }
+    }
+
+    function renderRecordsUI() {
+      if (mode === "endless") {
+        headerBestCurrent.textContent = `无尽最高：第 ${endlessRecords.bestLevel} 关`;
+        headerBestOverall.textContent = `最长连击：${endlessRecords.bestStreak} 关`;
+        endlessStatBadge.textContent = `累计击键 ${endlessRecords.totalKeys} · 最佳剩余 ${endlessRecords.bestRemain.toFixed(1)}s`;
+      } else {
+        ensureDifficultyValid();
+        const curBest = records[difficulty] || 0;
+        const curLabel = DIFFICULTY_CONFIG[difficulty].label;
+        const overall = getOverallBest();
+        headerBestCurrent.textContent = `${curLabel}最高：第 ${curBest} 关`;
+        headerBestOverall.textContent = `历史最高：第 ${overall} 关`;
+      }
+
+      updateDifficultySelectOptions();
+      themeSelect.value = theme;
+    }
+
+    function saveProgress() {
+      const data = {
+        level,
+        difficulty,
+        inputMode,
+        mode,
+        theme,
+        usedWords: mode === "classic" ? Array.from(usedWords) : [],
+        usedFingerprints: mode === "endless" ? Array.from(usedFingerprints).slice(-160) : [],
+        currentItem,
+        records,
+        endlessRecords,
+        currentStreak,
+        consecutiveFails,
+        recentResults: recentResults.slice(-6),
+        savedAt: Date.now()
+      };
+      try { localStorage.setItem(SAVE_KEY, JSON.stringify(data)); } catch (e) {}
+    }
+
+    function loadSavedProgress() {
+      try {
+        const raw = localStorage.getItem(SAVE_KEY);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        if (!parsed || typeof parsed.level !== "number" || !parsed.currentItem) return null;
+        if (!DIFFICULTY_CONFIG[parsed.difficulty]) parsed.difficulty = "normal";
+        if (parsed.mode !== "endless") parsed.mode = "classic";
+        if (parsed.mode === "classic" && parsed.difficulty === "nightmare") {
+          parsed.difficulty = "normal";
+        }
+        if (!GEN_THEMES[parsed.theme]) parsed.theme = "poetry";
+        return parsed;
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function clearSavedProgress() {
+      try { localStorage.removeItem(SAVE_KEY); } catch (e) {}
+    }
+
+    function formatTimeAgo(ts) {
+      if (!ts) return "刚刚";
+      const d = new Date(ts);
+      const pad = (n) => String(n).padStart(2, "0");
+      return `${d.getMonth() + 1}月${d.getDate()}日 ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    }
+
+    // =========================================================
+    // 9. 倒计时计算（整体收紧，新增梦魇）
+    // =========================================================
+    function calculateTimeLimit(pinyinLength, lv, diff = difficulty, complexity = null) {
+      const progress = Math.min(1, Math.max(0, (lv - 1) / 40));
+      const extraTighten = Math.max(0, (lv - 40) * 0.004);
+      let base;
+
+      if (diff === "easy") {
+        const secPerChar = Math.max(1.35, 2.05 - progress * 0.65 - extraTighten);
+        const baseBuffer = 4.2 - progress * 2.0;
+        base = Math.max(3.6, pinyinLength * secPerChar + baseBuffer);
+      } else if (diff === "hard") {
+        const secPerChar = Math.max(0.60, 0.98 - progress * 0.36 - extraTighten);
+        const baseBuffer = 1.5 - progress * 0.75;
+        base = Math.max(1.9, pinyinLength * secPerChar + baseBuffer);
+      } else if (diff === "hell") {
+        const secPerChar = Math.max(0.50, 0.84 - progress * 0.32 - extraTighten);
+        const baseBuffer = 1.0 - progress * 0.5;
+        base = Math.max(1.5, pinyinLength * secPerChar + baseBuffer);
+      } else if (diff === "nightmare") {
+        const secPerChar = Math.max(0.43, 0.73 - progress * 0.28 - extraTighten);
+        const baseBuffer = 0.7 - progress * 0.35;
+        base = Math.max(1.1, pinyinLength * secPerChar + baseBuffer);
+      } else {
+        // normal
+        const secPerChar = Math.max(0.88, 1.45 - progress * 0.52 - extraTighten);
+        const baseBuffer = 2.8 - progress * 1.4;
+        base = Math.max(2.7, pinyinLength * secPerChar + baseBuffer);
+      }
+
+      if (complexity != null) {
+        const avg = pinyinLength * 1.15;
+        base += Math.max(0, complexity - avg) * 0.18;
+      }
+
+      return Number(base.toFixed(1));
+    }
+
+    // =========================================================
+    // 10. 空白键盘构建（9键：3×3九宫格 + 右侧竖排删除键）
+    // =========================================================
+    function createKeyElement(key, extraClass = "") {
+      const keyEl = document.createElement("div");
+      keyEl.className = `key ${extraClass}`.trim();
+      keyEl.dataset.key = key;
+
+      if (key === "f" || key === "j") keyEl.classList.add("home-bump");
+      if (inputMode === "9" && key === "5") keyEl.classList.add("t9-center-bump");
+
+      if (inputMode === "9" && /^[1-9]$/.test(key)) {
+        const numEl = document.createElement("span");
+        numEl.className = "t9-corner-num";
+        numEl.textContent = key;
+        keyEl.appendChild(numEl);
+      }
+
+      if (key === "backspace") {
+        keyEl.classList.add("backspace");
+        keyEl.innerHTML = "⌫";
+      }
+
+      keyEl.addEventListener("pointerdown", (e) => {
+        e.preventDefault();
+        if (navigator.vibrate) navigator.vibrate(8);
+        handleKeyInput(key);
+      });
+
+      keyElements[key] = keyEl;
+      return keyEl;
+    }
+
+    function createPlaceholder(extraClass = "") {
+      const ph = document.createElement("div");
+      ph.className = `key-placeholder ${extraClass}`.trim();
+      return ph;
+    }
+
+    function buildKeyboard() {
+      keyboardBoard.innerHTML = "";
+      keyElements = {};
+
+      const isT9 = inputMode === "9";
+      keyboardBoard.classList.toggle("mode-9", isT9);
+
+      if (!isT9) {
+        const row1 = document.createElement("div");
+        row1.className = "kb-row kb-row-26-1";
+        ["q","w","e","r","t","y","u","i","o","p"].forEach((k) => row1.appendChild(createKeyElement(k)));
+
+        const row2 = document.createElement("div");
+        row2.className = "kb-row kb-row-26-2";
+        ["a","s","d","f","g","h","j","k","l"].forEach((k) => row2.appendChild(createKeyElement(k)));
+
+        const row3 = document.createElement("div");
+        row3.className = "kb-row kb-row-26-3";
+        row3.appendChild(createPlaceholder("shift-space"));
+        ["z","x","c","v","b","n","m"].forEach((k) => row3.appendChild(createKeyElement(k)));
+        row3.appendChild(createKeyElement("backspace"));
+
+        const row4 = document.createElement("div");
+        row4.className = "kb-row kb-row-26-4";
+        row4.appendChild(createPlaceholder("ph-123"));
+        row4.appendChild(createPlaceholder("ph-comma"));
+        row4.appendChild(createPlaceholder("ph-space"));
+        row4.appendChild(createPlaceholder("ph-lang"));
+        row4.appendChild(createPlaceholder("ph-enter"));
+
+        keyboardBoard.appendChild(row1);
+        keyboardBoard.appendChild(row2);
+        keyboardBoard.appendChild(row3);
+        keyboardBoard.appendChild(row4);
+      } else {
+        const t9Layout = document.createElement("div");
+        t9Layout.className = "t9-layout";
+        KEY_ROWS_9.forEach((k) => t9Layout.appendChild(createKeyElement(k)));
+        t9Layout.appendChild(createKeyElement("backspace"));
+        keyboardBoard.appendChild(t9Layout);
+      }
+
+      modeBadge.textContent = isT9 ? "9 键盲测" : "26 键盲测";
+      btnToggleMode.textContent = isT9 ? "切 26 键 ⇄" : "切 9 键 ⇄";
+      bumpLegendText.textContent = isT9 ? "中心 5 键定位凸起" : "F/J 保留定位凸起";
+    }
+
+    // =========================================================
+    // 11. UI 更新
+    // =========================================================
+    function renderSlots(length) {
+      slotsContainer.innerHTML = "";
+      for (let i = 0; i < length; i++) {
+        const slot = document.createElement("div");
+        slot.className = "slot";
+        slotsContainer.appendChild(slot);
+      }
+    }
+
+    function getExpectedKeyAt(idx) {
+      const letter = currentPinyin[idx];
+      if (!letter) return "";
+      return inputMode === "9" ? LETTER_TO_T9[letter] : letter;
+    }
+
+    function updateSlotsUI() {
+      const slots = slotsContainer.querySelectorAll(".slot");
+      slots.forEach((slot, idx) => {
+        if (idx < inputIndex) slot.classList.add("filled");
+        else slot.classList.remove("filled");
+      });
+      const modePrefix = inputMode === "9" ? "九宫格" : "全拼";
+      pinyinCountLabel.textContent = `${modePrefix} ${currentPinyin.length} 键位 · ${inputIndex}/${currentPinyin.length}`;
+    }
+
+    function updateTimerUI() {
+      const displayTime = Math.max(0, timeLeft).toFixed(1);
+      timerNum.textContent = `${displayTime} s`;
+
+      const pct = Math.max(0, Math.min(100, (timeLeft / timeLimit) * 100));
+      timerFill.style.width = `${pct}%`;
+
+      const warnSec = Math.min(4.2, timeLimit * 0.35);
+      if (timeLeft <= warnSec) {
+        timerNum.classList.add("warning");
+        timerFill.classList.add("warning");
+      } else {
+        timerNum.classList.remove("warning");
+        timerFill.classList.remove("warning");
+      }
+    }
+
+    function updateModeUI() {
+      const isEndless = mode === "endless";
+      btnToggleGameMode.textContent = isEndless ? "AI 无尽模式" : "经典闯关";
+      btnToggleGameMode.classList.toggle("on", isEndless);
+      endlessBar.style.display = isEndless ? "flex" : "none";
+      heroSub.textContent = isEndless
+        ? `离线 AI 无尽 · ${GEN_THEMES[theme].label}主题`
+        : "9键 / 26键盲测 · 名言长句挑战";
+      roundLabel.textContent = isEndless ? `AI 生成 · ${GEN_THEMES[theme].label}` : "本轮挑战";
+    }
+
+    function updateLevelLabelUI() {
+      const diffLabel = DIFFICULTY_CONFIG[difficulty]?.label || "";
+      if (mode === "endless") {
+        levelLabel.textContent = `第 ${level} 关（无尽） · ${diffLabel}模式 · ${GEN_THEMES[theme].label}`;
+      } else {
+        const totalText = level > WORD_BANK.length
+          ? `第 ${level} 关（无尽）`
+          : `第 ${level} / ${WORD_BANK.length} 关`;
+        levelLabel.textContent = `${totalText} · ${diffLabel}模式`;
+      }
+    }
+
+    // =========================================================
+    // 12. 加载关卡
+    // =========================================================
+    function loadWordForLevel(lv, isRetrySameWord = false, excludeWord = null, presetItem = null) {
+      stopTimer();
+      level = lv;
+      ensureDifficultyValid();
+
+      if (presetItem) {
+        currentItem = {
+          word: presetItem.word,
+          pinyin: presetItem.pinyin,
+          complexity: presetItem.complexity != null
+            ? presetItem.complexity
+            : scoreComplexity(presetItem.word, presetItem.pinyin)
+        };
+        if (mode === "endless") usedFingerprints.add(fingerprint(currentItem));
+        else usedWords.add(currentItem.word);
+      } else if (isRetrySameWord && currentItem) {
+        // 保持当前词
+      } else {
+        currentItem = mode === "endless"
+          ? pickGeneratedWord(lv, excludeWord)
+          : pickWordForLevel(lv, excludeWord);
+        if (currentItem.complexity == null) {
+          currentItem.complexity = scoreComplexity(currentItem.word, currentItem.pinyin);
+        }
+      }
+
+      currentPinyin = currentItem.pinyin.toLowerCase();
+      inputIndex = 0;
+
+      timeLimit = calculateTimeLimit(currentPinyin.length, lv, difficulty, currentItem.complexity);
+      timeLeft = timeLimit;
+
+      const diffLabel = DIFFICULTY_CONFIG[difficulty].label;
+      updateLevelLabelUI();
+
+      targetWordEl.textContent = currentItem.word;
+      targetWordEl.classList.remove("shake");
+
+      timerDescLabel.textContent = `${diffLabel}难度 · ${currentPinyin.length} 键限时`;
+      renderSlots(currentPinyin.length);
+      updateSlotsUI();
+      updateTimerUI();
+      clearAllKeyFeedback();
+      renderRecordsUI();
+      updateModeUI();
+    }
+
+    function startCurrentLevel() {
+      loadWordForLevel(level, false);
+      updateBestRecordOnEnterLevel(level);
+      saveProgress();
+      gameState = "playing";
+      const diffCfg = DIFFICULTY_CONFIG[difficulty];
+      toastTip.textContent = inputMode === "9"
+        ? `${diffCfg.label}模式 · 9 键盲打中（按 1-9）`
+        : `${diffCfg.label}模式 · 26 键盲打中（按 A-Z）`;
+      toastTip.className = "toast-tip";
+      btnMainAction.textContent = "挑战进行中...";
+      btnMainAction.classList.remove("start-mode", "fail-mode");
+      startTimer();
+    }
+
+    function startTimer() {
+      stopTimer();
+      lastTickTime = performance.now();
+
+      timerId = setInterval(() => {
+        if (gameState !== "playing") return;
+        const now = performance.now();
+        const dt = (now - lastTickTime) / 1000;
+        lastTickTime = now;
+
+        timeLeft -= dt;
+        if (timeLeft <= 0) {
+          timeLeft = 0;
+          updateTimerUI();
+          handleTimeoutFail();
+          return;
+        }
+        updateTimerUI();
+      }, 50);
+    }
+
+    function stopTimer() {
+      if (timerId) {
+        clearInterval(timerId);
+        timerId = null;
+      }
+    }
+
+    // =========================================================
+    // 13. 输入处理
+    // =========================================================
+    function clearAllKeyFeedback() {
+      Object.values(keyElements).forEach((el) => {
+        el.classList.remove("hit", "near", "far", "pressed");
+      });
+    }
+
+    function flashKey(key, className, duration = 200) {
+      const el = keyElements[key];
+      if (!el) return;
+      el.classList.remove("hit", "near", "far");
+      void el.offsetWidth;
+      el.classList.add(className);
+      setTimeout(() => el.classList.remove(className), duration);
+    }
+
+    function calculateKeyDistance(k1, k2) {
+      const coordMap = inputMode === "9" ? COORDS_9 : COORDS_26;
+      const c1 = coordMap[k1];
+      const c2 = coordMap[k2];
+      if (!c1 || !c2) return 99;
+      return Math.hypot(c1[0] - c2[0], c1[1] - c2[1]);
+    }
+
+    function handleKeyInput(key) {
+      if (gameState !== "playing") return;
+
+      if (key === "backspace") {
+        if (inputIndex > 0) {
+          inputIndex--;
+          flashKey("backspace", "near", 130);
+          updateSlotsUI();
+        }
+        return;
+      }
+
+      const expectedKey = getExpectedKeyAt(inputIndex);
+      if (!expectedKey) return;
+
+      if (key === expectedKey) {
+        inputIndex++;
+        flashKey(key, "hit", 200);
+        updateSlotsUI();
+
+        if (inputIndex >= currentPinyin.length) {
+          handleSuccess();
+        }
+        return;
+      }
+
+      const dist = calculateKeyDistance(key, expectedKey);
+      const penaltyMult = DIFFICULTY_CONFIG[difficulty].penaltyMult;
+
+      targetWordEl.classList.remove("shake");
+      void targetWordEl.offsetWidth;
+      targetWordEl.classList.add("shake");
+
+      if (dist <= 1.35) {
+        const deduct = 0.5 * penaltyMult;
+        flashKey(key, "near", 280);
+        timeLeft = Math.max(0, timeLeft - deduct);
+        toastTip.textContent = `偏1键！扣 ${deduct.toFixed(1)} 秒${penaltyMult > 1 ? "（双倍惩罚）" : ""}`;
+        toastTip.className = "toast-tip warn";
+      } else {
+        const deduct = 1.0 * penaltyMult;
+        flashKey(key, "far", 280);
+        timeLeft = Math.max(0, timeLeft - deduct);
+        toastTip.textContent = `偏远！扣 ${deduct.toFixed(1)} 秒${penaltyMult > 1 ? "（双倍惩罚）" : ""}`;
+        toastTip.className = "toast-tip fail";
+      }
+
+      const slots = slotsContainer.querySelectorAll(".slot");
+      if (slots[inputIndex]) {
+        slots[inputIndex].classList.add("error-flash");
+        setTimeout(() => slots[inputIndex].classList.remove("error-flash"), 220);
+      }
+
+      updateTimerUI();
+
+      if (timeLeft <= 0) {
+        handleTimeoutFail();
+      }
+    }
+
+    // =========================================================
+    // 14. 结算
+    // =========================================================
+    function pushRecentResult(failed) {
+      const remainRatio = timeLimit > 0 ? Math.max(0, timeLeft) / timeLimit : 0;
+      recentResults.push({ remainRatio: failed ? 0 : remainRatio, failed });
+      if (recentResults.length > 8) recentResults.shift();
+    }
+
+    function handleSuccess() {
+      stopTimer();
+      gameState = "success";
+      pushRecentResult(false);
+      consecutiveFails = 0;
+      pendingRetrySameWord = false;
+
+      if (mode === "endless") {
+        currentStreak++;
+        if (currentStreak > endlessRecords.bestStreak) endlessRecords.bestStreak = currentStreak;
+        endlessRecords.totalKeys += currentPinyin.length;
+        if (timeLeft > endlessRecords.bestRemain) endlessRecords.bestRemain = timeLeft;
+      }
+
+      updateBestRecordOnEnterLevel(level + 1);
+      renderRecordsUI();
+      saveProgress();
+
+      toastTip.textContent = `通关成功！剩余 ${timeLeft.toFixed(1)} 秒，即将进入下一关...`;
+      toastTip.className = "toast-tip success";
+      btnMainAction.textContent = `进入第 ${level + 1} 关 →`;
+      btnMainAction.classList.add("start-mode");
+      btnMainAction.classList.remove("fail-mode");
+
+      setTimeout(() => {
+        if (gameState === "success") advanceToNextLevel();
+      }, 850);
+    }
+
+    function handleTimeoutFail() {
+      stopTimer();
+      gameState = "failed";
+      pushRecentResult(true);
+      currentStreak = 0;
+
+      const oldLevel = level;
+      let backSteps = 0;
+      let isNightmareFail = false;
+
+      // 只有无尽模式应用退关惩罚
+      if (mode === "endless") {
+        consecutiveFails++;
+
+        if (difficulty === "nightmare") {
+          isNightmareFail = true;
+          backSteps = level - 1;
+          level = 1;
+        } else if (difficulty === "hell") {
+          // 第 n 次连续失败退 n 关，直到第 1 关
+          backSteps = Math.min(level - 1, consecutiveFails);
+          level = Math.max(1, level - backSteps);
+        } else if (difficulty === "hard") {
+          // 困难固定退 1 关
+          backSteps = Math.min(level - 1, 1);
+          level = Math.max(1, level - backSteps);
+        } else {
+          // 简单 / 普通：不退回
+          backSteps = 0;
+        }
+      } else {
+        // 经典闯关不应用退关惩罚
+        consecutiveFails = 0;
+        backSteps = 0;
+      }
+
+      // 只有在无尽模式且关卡没有变化时才保留当前词重试；
+      // 梦魇失败后直接回到第 1 关并生成新题。
+      pendingRetrySameWord =
+        mode === "classic" ||
+        (mode === "endless" && !isNightmareFail && level === oldLevel);
+
+      const answerText = inputMode === "9"
+        ? `${currentItem.word} (${currentPinyin.split("").map((c) => LETTER_TO_T9[c]).join("")})`
+        : `${currentItem.word} (${currentPinyin})`;
+
+      let failMsg = `闯关失败！超时未拼出「${answerText}」`;
+      if (mode === "endless") {
+        if (isNightmareFail) {
+          failMsg += " · 梦魇惩罚：直接返回第 1 关";
+        } else if (difficulty === "hell") {
+          if (backSteps > 0) {
+            failMsg += ` · 连续失败 ${consecutiveFails} 次，退回 ${backSteps} 关至第 ${level} 关`;
+          } else {
+            failMsg += ` · 连续失败 ${consecutiveFails} 次，已在第 1 关`;
+          }
+        } else if (difficulty === "hard") {
+          if (backSteps > 0) {
+            failMsg += ` · 退回 ${backSteps} 关至第 ${level} 关`;
+          } else {
+            failMsg += " · 已在第 1 关";
+          }
+        }
+      }
+
+      toastTip.textContent = failMsg;
+      toastTip.className = "toast-tip fail";
+      btnMainAction.textContent = `重试第 ${level} 关`;
+      btnMainAction.classList.remove("start-mode");
+      btnMainAction.classList.add("fail-mode");
+      targetWordEl.textContent = answerText;
+
+      updateLevelLabelUI();
+      renderRecordsUI();
+      saveProgress();
+    }
+
+    function advanceToNextLevel() {
+      level += 1;
+      updateBestRecordOnEnterLevel(level);
+      loadWordForLevel(level, false);
+      saveProgress();
+      gameState = "playing";
+      toastTip.textContent = `第 ${level} 关开始！本关限时 ${timeLimit} 秒`;
+      toastTip.className = "toast-tip";
+      btnMainAction.textContent = "挑战进行中...";
+      btnMainAction.classList.remove("start-mode", "fail-mode");
+      startTimer();
+    }
+
+    // =========================================================
+    // 15. 模式 / 主题 / 难度 / 键位切换
+    // =========================================================
+    btnToggleMode.addEventListener("click", () => {
+      inputMode = inputMode === "26" ? "9" : "26";
+      buildKeyboard();
+
+      if (gameState === "idle") {
+        if (currentItem) {
+          currentPinyin = currentItem.pinyin.toLowerCase();
+          timeLimit = calculateTimeLimit(currentPinyin.length, level, difficulty, currentItem.complexity);
+          timeLeft = timeLimit;
+          updateSlotsUI();
+          updateTimerUI();
+          saveProgress();
+        }
+        toastTip.textContent = inputMode === "9"
+          ? "已切换为 9 键九宫格，点击开始挑战"
+          : "已切换为 26 键布局，点击开始挑战";
+        toastTip.className = "toast-tip";
+      } else {
+        pendingRetrySameWord = false;
+        loadWordForLevel(level, false, currentItem?.word);
+        saveProgress();
+        gameState = "playing";
+        toastTip.textContent = inputMode === "9"
+          ? "已切换 9 键九宫格！请按 1-9 盲打本词"
+          : "已切换 26 键布局！请按 A-Z 盲打本词";
+        toastTip.className = "toast-tip warn";
+        btnMainAction.textContent = "挑战进行中...";
+        btnMainAction.classList.remove("start-mode", "fail-mode");
+        startTimer();
+      }
+    });
+
+    btnToggleGameMode.addEventListener("click", () => {
+      mode = mode === "endless" ? "classic" : "endless";
+      ensureDifficultyValid();
+
+      level = 1;
+      usedWords = new Set();
+      usedFingerprints = new Set();
+      currentItem = null;
+      currentStreak = 0;
+      consecutiveFails = 0;
+      pendingRetrySameWord = false;
+      recentResults = [];
+      gameState = "idle";
+
+      buildKeyboard();
+      updateModeUI();
+      renderRecordsUI();
+      loadWordForLevel(1, false);
+      updateBestRecordOnEnterLevel(1);
+      saveProgress();
+
+      const label = mode === "endless" ? "AI 无尽模式" : "经典闯关模式";
+      toastTip.textContent = `已切换到「${label}」，从第 1 关重新开始！`;
+      toastTip.className = "toast-tip warn";
+      btnMainAction.textContent = "开始盲打挑战 →";
+      btnMainAction.classList.add("start-mode");
+      btnMainAction.classList.remove("fail-mode");
+    });
+
+    themeSelect.addEventListener("change", (e) => {
+      const newTheme = e.target.value;
+      if (!GEN_THEMES[newTheme]) return;
+      theme = newTheme;
+
+      if (mode !== "endless") {
+        updateModeUI();
+        renderRecordsUI();
+        return;
+      }
+
+      stopTimer();
+      level = 1;
+      usedFingerprints = new Set();
+      currentItem = null;
+      currentStreak = 0;
+      consecutiveFails = 0;
+      pendingRetrySameWord = false;
+      recentResults = [];
+      gameState = "idle";
+
+      loadWordForLevel(1, false);
+      updateBestRecordOnEnterLevel(1);
+      saveProgress();
+      renderRecordsUI();
+      updateModeUI();
+
+      toastTip.textContent = `已切换「${GEN_THEMES[theme].label}」主题，从第 1 关重新开始！`;
+      toastTip.className = "toast-tip warn";
+      btnMainAction.textContent = "开始盲打挑战 →";
+      btnMainAction.classList.add("start-mode");
+      btnMainAction.classList.remove("fail-mode");
+    });
+
+    difficultySelect.addEventListener("change", (e) => {
+      const newDiff = e.target.value;
+      if (!DIFFICULTY_CONFIG[newDiff]) return;
+      if (newDiff === "nightmare" && mode !== "endless") {
+        updateDifficultySelectOptions();
+        return;
+      }
+      switchDifficultyAndRestartFromFirst(newDiff);
+    });
+
+    function switchDifficultyAndRestartFromFirst(newDiff) {
+      stopTimer();
+      difficulty = newDiff;
+      ensureDifficultyValid();
+
+      level = 1;
+      usedWords = new Set();
+      usedFingerprints = new Set();
+      currentStreak = 0;
+      consecutiveFails = 0;
+      pendingRetrySameWord = false;
+      recentResults = [];
+      inputIndex = 0;
+      gameState = "idle";
+
+      renderRecordsUI();
+      loadWordForLevel(1, false);
+      updateBestRecordOnEnterLevel(1);
+      saveProgress();
+
+      const label = DIFFICULTY_CONFIG[difficulty].label;
+      toastTip.textContent = `已切换为「${label}」模式，从第 1 关重新开始！`;
+      toastTip.className = "toast-tip warn";
+      btnMainAction.textContent = "开始盲打挑战 →";
+      btnMainAction.classList.add("start-mode");
+      btnMainAction.classList.remove("fail-mode");
+    }
+
+    // =========================================================
+    // 16. 难度弹窗（根据模式过滤梦魇）
+    // =========================================================
+    function openDifficultyModal() {
+      stopTimer();
+      diffGrid.innerHTML = "";
+
+      const keys = getAvailableDifficultyKeys();
+      keys.forEach((key) => {
+        const cfg = DIFFICULTY_CONFIG[key];
+        const btn = document.createElement("button");
+        btn.className = `diff-option-btn opt-${cfg.key}`;
+
+        const best = mode === "endless"
+          ? endlessRecords.bestLevel
+          : (records[cfg.key] || 0);
+        const recordText = mode === "endless"
+          ? `无尽最高：第 ${best} 关`
+          : `最高：第 ${best} 关`;
+
+        btn.innerHTML = `
+          <div class="diff-opt-left">
+            <div class="diff-opt-name">${cfg.label}模式</div>
+            <div class="diff-opt-desc">${cfg.desc}</div>
+          </div>
+          <div class="diff-opt-record">${recordText}</div>
+        `;
+
+        btn.addEventListener("click", () => {
+          difficultyModal.classList.add("hidden");
+          difficulty = cfg.key;
+          ensureDifficultyValid();
+
+          level = 1;
+          usedWords = new Set();
+          usedFingerprints = new Set();
+          currentItem = null;
+          currentStreak = 0;
+          consecutiveFails = 0;
+          pendingRetrySameWord = false;
+          recentResults = [];
+
+          buildKeyboard();
+          updateModeUI();
+          renderRecordsUI();
+          loadWordForLevel(1, false);
+          updateBestRecordOnEnterLevel(1);
+          saveProgress();
+
+          gameState = "idle";
+          toastTip.textContent = `已选择「${cfg.label}」模式，点击下方开始第 1 关！`;
+          toastTip.className = "toast-tip";
+          btnMainAction.textContent = "开始盲打挑战 →";
+          btnMainAction.classList.add("start-mode");
+          btnMainAction.classList.remove("fail-mode");
+        });
+
+        diffGrid.appendChild(btn);
+      });
+
+      difficultyModal.classList.remove("hidden");
+    }
+
+    btnResetSave.addEventListener("click", () => {
+      clearSavedProgress();
+      openDifficultyModal();
+    });
+
+    // =========================================================
+    // 17. 存档恢复
+    // =========================================================
+    function showResumeModal(saved) {
+      const modeText = saved.inputMode === "9" ? "9 键九宫格" : "26 键全键盘";
+      const diffCfg = DIFFICULTY_CONFIG[saved.difficulty] || DIFFICULTY_CONFIG.normal;
+      const gameModeText = saved.mode === "endless" ? "AI 无尽模式" : "经典闯关";
+      const themeText = saved.mode === "endless"
+        ? ` · ${GEN_THEMES[saved.theme || "poetry"].label}主题`
+        : "";
+      const len = saved.currentItem.pinyin.length;
+      const previewTime = calculateTimeLimit(len, saved.level, saved.difficulty, saved.currentItem.complexity);
+
+      saveInfoBox.innerHTML = `
+        <div class="save-info-row"><span>游戏模式</span><strong>${gameModeText}${themeText}</strong></div>
+        <div class="save-info-row"><span>上次关卡</span><strong>第 ${saved.level} 关</strong></div>
+        <div class="save-info-row"><span>当前难度</span><strong>${diffCfg.label}模式</strong></div>
+        <div class="save-info-row"><span>当前词条</span><strong>${saved.currentItem.word}（${len} 键）</strong></div>
+        <div class="save-info-row"><span>输入格式</span><strong>${modeText}</strong></div>
+        <div class="save-info-row"><span>预计限时</span><strong>${previewTime} 秒</strong></div>
+        <div class="save-info-row"><span>保存时间</span><strong>${formatTimeAgo(saved.savedAt)}</strong></div>
+      `;
+      resumeModal.classList.remove("hidden");
+    }
+
+    btnModalContinue.addEventListener("click", () => {
+      const saved = loadSavedProgress();
+      resumeModal.classList.add("hidden");
+      if (!saved) return;
+
+      mode = saved.mode === "endless" ? "endless" : "classic";
+      theme = GEN_THEMES[saved.theme] ? saved.theme : "poetry";
+      difficulty = saved.difficulty;
+      ensureDifficultyValid();
+
+      inputMode = saved.inputMode === "9" ? "9" : "26";
+      usedWords = new Set(saved.usedWords || []);
+      usedFingerprints = new Set(saved.usedFingerprints || []);
+      currentStreak = saved.currentStreak || 0;
+      consecutiveFails = saved.consecutiveFails || 0;
+      pendingRetrySameWord = false;
+      recentResults = saved.recentResults || [];
+
+      records = Object.assign(
+        { easy: 0, normal: 0, hard: 0, hell: 0, nightmare: 0 },
+        saved.records || {}
+      );
+      if (saved.endlessRecords) {
+        endlessRecords = Object.assign(
+          { bestLevel: 0, bestStreak: 0, totalKeys: 0, bestRemain: 0 },
+          saved.endlessRecords
+        );
+      }
+
+      buildKeyboard();
+      updateModeUI();
+      renderRecordsUI();
+      loadWordForLevel(saved.level, false, null, saved.currentItem);
+      updateBestRecordOnEnterLevel(saved.level);
+      saveProgress();
+
+      gameState = "playing";
+      toastTip.textContent = `已恢复${DIFFICULTY_CONFIG[difficulty].label}模式第 ${saved.level} 关，继续挑战！`;
+      toastTip.className = "toast-tip success";
+      btnMainAction.textContent = "挑战进行中...";
+      btnMainAction.classList.remove("start-mode", "fail-mode");
+      startTimer();
+    });
+
+    btnModalRestart.addEventListener("click", () => {
+      resumeModal.classList.add("hidden");
+      openDifficultyModal();
+    });
+
+    // =========================================================
+    // 18. 底部按钮与实体键盘
+    // =========================================================
+    btnMainAction.addEventListener("click", () => {
+      if (!difficultyModal.classList.contains("hidden")) return;
+
+      if (gameState === "idle") {
+        startCurrentLevel();
+      } else if (gameState === "success") {
+        advanceToNextLevel();
+      } else if (gameState === "failed") {
+        const sameWord = pendingRetrySameWord;
+        pendingRetrySameWord = false;
+        loadWordForLevel(level, sameWord);
+        saveProgress();
+        gameState = "playing";
+        toastTip.textContent = `重新挑战第 ${level} 关！`;
+        toastTip.className = "toast-tip";
+        btnMainAction.textContent = "挑战进行中...";
+        btnMainAction.classList.remove("start-mode", "fail-mode");
+        startTimer();
+      }
+    });
+
+    btnSwitchWord.addEventListener("click", () => {
+      if (!difficultyModal.classList.contains("hidden") || !resumeModal.classList.contains("hidden")) return;
+
+      pendingRetrySameWord = false;
+
+      if (gameState === "idle") {
+        loadWordForLevel(level, false, currentItem?.word);
+        startCurrentLevel();
+        return;
+      }
+
+      loadWordForLevel(level, false, currentItem?.word);
+      saveProgress();
+      gameState = "playing";
+      toastTip.textContent = mode === "endless"
+        ? "已由离线 AI 生成新句，倒计时按新句长重置！"
+        : "已更换新词，倒计时按新词长重置！";
+      toastTip.className = "toast-tip warn";
+      btnMainAction.textContent = "挑战进行中...";
+      btnMainAction.classList.remove("start-mode", "fail-mode");
+      startTimer();
+    });
+
+    window.addEventListener("keydown", (e) => {
+      if (!resumeModal.classList.contains("hidden") || !difficultyModal.classList.contains("hidden")) return;
+
+      if (gameState === "idle" && (e.key === "Enter" || e.key === " ")) {
+        e.preventDefault();
+        startCurrentLevel();
+        return;
+      }
+
+      if (gameState !== "playing") return;
+
+      if (e.key === "Backspace") {
+        e.preventDefault();
+        handleKeyInput("backspace");
+        return;
+      }
+
+      if (inputMode === "26") {
+        const lowerKey = e.key.toLowerCase();
+        if (/^[a-z]$/.test(lowerKey)) {
+          e.preventDefault();
+          handleKeyInput(lowerKey);
+        }
+      } else {
+        if (/^[1-9]$/.test(e.key)) {
+          e.preventDefault();
+          handleKeyInput(e.key);
+        }
+      }
+    });
+
+    // =========================================================
+    // 19. 初始化
+    // =========================================================
+    function init() {
+      buildKeyboard();
+      const saved = loadSavedProgress();
+
+      if (saved) {
+        mode = saved.mode === "endless" ? "endless" : "classic";
+        theme = GEN_THEMES[saved.theme] ? saved.theme : "poetry";
+        difficulty = saved.difficulty;
+        ensureDifficultyValid();
+        saved.difficulty = difficulty;
+
+        inputMode = saved.inputMode === "9" ? "9" : "26";
+        usedWords = new Set(saved.usedWords || []);
+        usedFingerprints = new Set(saved.usedFingerprints || []);
+        currentStreak = saved.currentStreak || 0;
+        consecutiveFails = saved.consecutiveFails || 0;
+        pendingRetrySameWord = false;
+        recentResults = saved.recentResults || [];
+
+        records = Object.assign(
+          { easy: 0, normal: 0, hard: 0, hell: 0, nightmare: 0 },
+          saved.records || {}
+        );
+        if (saved.endlessRecords) {
+          endlessRecords = Object.assign(
+            { bestLevel: 0, bestStreak: 0, totalKeys: 0, bestRemain: 0 },
+            saved.endlessRecords
+          );
+        }
+
+        buildKeyboard();
+        updateModeUI();
+        renderRecordsUI();
+        loadWordForLevel(saved.level, false, null, saved.currentItem);
+        gameState = "idle";
+        targetWordEl.textContent = saved.currentItem.word;
+        btnMainAction.textContent = `继续第 ${saved.level} 关 →`;
+        btnMainAction.classList.add("start-mode");
+        showResumeModal(saved);
+      } else {
+        records = { easy: 0, normal: 0, hard: 0, hell: 0, nightmare: 0 };
+        endlessRecords = { bestLevel: 0, bestStreak: 0, totalKeys: 0, bestRemain: 0 };
+        loadWordForLevel(1, false);
+        renderRecordsUI();
+        updateModeUI();
+        openDifficultyModal();
+      }
+    }
+
+    init();
+  </script>
+</body>
+</html>
