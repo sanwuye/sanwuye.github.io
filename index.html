@@ -572,6 +572,7 @@
                 <option value="philosophy">哲理</option>
                 <option value="modern">现代</option>
                 <option value="geek">极客</option>
+                <option value="absurd">无厘头</option>
               </select>
             </div>
           </div>
@@ -641,12 +642,12 @@
       { word: "自强不息", pinyin: "ziqiangbuxi" },
 
       { word: "海内存知己", pinyin: "haineicunzhiji" },
-      { word: "天涯若比邻", pinyin: "tianyaruobilin" },
+      { word: "天涯若比邻", pinyin: "tianyarebilin" },
       { word: "欲穷千里目", pinyin: "yuqiongqianlimu" },
       { word: "更上一层楼", pinyin: "gengshangyicenglou" },
       { word: "会当凌绝顶", pinyin: "huidanglingjueding" },
       { word: "一览众山小", pinyin: "yilanzhongshanxiao" },
-      { word: "野火烧不尽", pinyin: "yehuoshaobujin" },
+      { word: "野火烧不尽", pinyin: "yeshaobujin" },
       { word: "春风吹又生", pinyin: "chunfengchuiyousheng" },
       { word: "落红不是无情物", pinyin: "luohongbushiwuqingwu" },
       { word: "化作春泥更护花", pinyin: "huazuochunnigenghuhua" },
@@ -692,7 +693,7 @@
       { word: "苦心人天不负", pinyin: "kuxinrentianbufu" },
       { word: "采菊东篱下悠然见南山", pinyin: "caijudonglixiayouranjianshan" },
       { word: "山气日夕佳飞鸟相与还", pinyin: "shanqirixijiafeiniaoxiangyuhuan" },
-      { word: "人生如逆旅我亦是行人", pinyin: "renshengrunilvwoyishixingren" },
+      { word: "人生如逆旅我亦是行人", pinyin: "renshengruinilvwoyishixingren" },
       { word: "知不足而奋进望远山而力行", pinyin: "zhibuzuerfenjinwangyuanshanerlixing" },
       { word: "天行健君子以自强不息", pinyin: "tianxingjianjunziyiziqiangbuxi" },
       { word: "地势坤君子以厚德载物", pinyin: "dishikunjunziyihoudezaiwu" },
@@ -751,7 +752,8 @@
       poetry: { label: "古诗词", desc: "意象对仗与山水风月" },
       philosophy: { label: "哲理", desc: "初心岁月与行路悟道" },
       modern: { label: "现代", desc: "城市日常与生活片段" },
-      geek: { label: "极客", desc: "代码终端与系统调度" }
+      geek: { label: "极客", desc: "代码终端与系统调度" },
+      absurd: { label: "无厘头", desc: "全库词块完全随机拼接，无视句式逻辑" }
     };
 
     const GEN_CATEGORIES = {
@@ -961,6 +963,26 @@
       }
     };
 
+    // 构建“无厘头”全库随机池：收集所有主题的全部词块并去重
+    (function initAbsurdPool() {
+      const unique = [];
+      const seen = new Set();
+      Object.values(GEN_CATEGORIES).forEach((catObj) => {
+        Object.values(catObj).forEach((arr) => {
+          if (!Array.isArray(arr)) return;
+          arr.forEach((item) => {
+            if (!Array.isArray(item) || item.length < 2) return;
+            const key = item[0] + "|" + item[1];
+            if (!seen.has(key)) {
+              seen.add(key);
+              unique.push(item);
+            }
+          });
+        });
+      });
+      GEN_CATEGORIES.absurd = { ANY: unique };
+    })();
+
     const GEN_TEMPLATES = {
       poetry: [
         "{IMG}{IMG}",
@@ -989,6 +1011,12 @@
         "{GVERB}{TECH}",
         "{GVERB}{TECH}{GMOD}{GVERB}",
         "{TECH}{GVERB}"
+      ],
+      absurd: [
+        "{ANY}{ANY}{ANY}",
+        "{ANY}{ANY}{ANY}{ANY}",
+        "{ANY}{ANY}{ANY}{ANY}{ANY}",
+        "{ANY}{ANY}{ANY}{ANY}{ANY}{ANY}"
       ]
     };
 
@@ -1018,7 +1046,6 @@
     let currentStreak = 0;
     let recentResults = [];
 
-    // 无尽模式连续失败计数 & 失败后重试时是否沿用同一词
     let consecutiveFails = 0;
     let pendingRetrySameWord = false;
 
@@ -1113,11 +1140,12 @@
       return score;
     }
 
-    function instantiateTemplate(tpl, cats) {
+    function instantiateTemplate(tpl, cats, themeKey = null) {
       const parts = tpl.split(/(\{[A-Z0-9_]+\})/);
       let word = "";
       let py = "";
       const usedBlocks = new Set();
+      const isAbsurd = themeKey === "absurd";
 
       for (const part of parts) {
         if (!part) continue;
@@ -1128,22 +1156,34 @@
         if (!pool || !pool.length) return null;
 
         let chosen = null;
-        for (let t = 0; t < 18; t++) {
-          const cand = pool[Math.floor(Math.random() * pool.length)];
-          if (usedBlocks.has(cand[0])) continue;
-          if (word.includes(cand[0][0])) continue;
-          chosen = cand;
-          break;
-        }
-        if (!chosen) {
-          for (let t = 0; t < 18; t++) {
+
+        if (isAbsurd) {
+          // 无厘头：纯随机抽取，不做句式/首字去重，仅避免紧邻完全重复
+          for (let t = 0; t < 12; t++) {
             const cand = pool[Math.floor(Math.random() * pool.length)];
-            if (usedBlocks.has(cand[0])) continue;
+            if (word.endsWith(cand[0])) continue;
             chosen = cand;
             break;
           }
+          if (!chosen) chosen = pool[Math.floor(Math.random() * pool.length)];
+        } else {
+          for (let t = 0; t < 18; t++) {
+            const cand = pool[Math.floor(Math.random() * pool.length)];
+            if (usedBlocks.has(cand[0])) continue;
+            if (word.includes(cand[0][0])) continue;
+            chosen = cand;
+            break;
+          }
+          if (!chosen) {
+            for (let t = 0; t < 18; t++) {
+              const cand = pool[Math.floor(Math.random() * pool.length)];
+              if (usedBlocks.has(cand[0])) continue;
+              chosen = cand;
+              break;
+            }
+          }
+          if (!chosen) return null;
         }
-        if (!chosen) return null;
 
         usedBlocks.add(chosen[0]);
         word += chosen[0];
@@ -1161,11 +1201,11 @@
       while (results.length < count && guard < count * 6) {
         guard++;
         const tpl = tpls[Math.floor(Math.random() * tpls.length)];
-        const item = instantiateTemplate(tpl, cats);
+        const item = instantiateTemplate(tpl, cats, themeKey);
         if (!item) continue;
 
         const { word, pinyin } = item;
-        if (word.length < 4 || word.length > 20) continue;
+        if (word.length < 4 || word.length > 22) continue;
         if (!/^[\u4e00-\u9fa5]+$/.test(word)) continue;
         if (!/^[a-z]+$/.test(pinyin)) continue;
 
@@ -1175,7 +1215,7 @@
           cc[ch] = (cc[ch] || 0) + 1;
           if (cc[ch] > maxDup) maxDup = cc[ch];
         }
-        if (maxDup > 2) continue;
+        if (themeKey !== "absurd" && maxDup > 2) continue;
         if (/[a-z]\1\1/.test(pinyin)) continue;
 
         item.complexity = scoreComplexity(word, pinyin);
@@ -1261,7 +1301,6 @@
     // 8. 存档与记录
     // =========================================================
     function getOverallBest() {
-      // 经典闯关的整体历史最高（不含梦魇）
       return Math.max(records.easy || 0, records.normal || 0, records.hard || 0, records.hell || 0);
     }
 
@@ -1341,7 +1380,7 @@
     }
 
     // =========================================================
-    // 9. 倒计时计算（整体收紧，新增梦魇）
+    // 9. 倒计时计算
     // =========================================================
     function calculateTimeLimit(pinyinLength, lv, diff = difficulty, complexity = null) {
       const progress = Math.min(1, Math.max(0, (lv - 1) / 40));
@@ -1365,7 +1404,6 @@
         const baseBuffer = 0.7 - progress * 0.35;
         base = Math.max(1.1, pinyinLength * secPerChar + baseBuffer);
       } else {
-        // normal
         const secPerChar = Math.max(0.88, 1.45 - progress * 0.52 - extraTighten);
         const baseBuffer = 2.8 - progress * 1.4;
         base = Math.max(2.7, pinyinLength * secPerChar + baseBuffer);
@@ -1380,7 +1418,7 @@
     }
 
     // =========================================================
-    // 10. 空白键盘构建（9键：3×3九宫格 + 右侧竖排删除键）
+    // 10. 空白键盘构建
     // =========================================================
     function createKeyElement(key, extraClass = "") {
       const keyEl = document.createElement("div");
@@ -1760,7 +1798,6 @@
       let backSteps = 0;
       let isNightmareFail = false;
 
-      // 只有无尽模式应用退关惩罚
       if (mode === "endless") {
         consecutiveFails++;
 
@@ -1769,25 +1806,19 @@
           backSteps = level - 1;
           level = 1;
         } else if (difficulty === "hell") {
-          // 第 n 次连续失败退 n 关，直到第 1 关
           backSteps = Math.min(level - 1, consecutiveFails);
           level = Math.max(1, level - backSteps);
         } else if (difficulty === "hard") {
-          // 困难固定退 1 关
           backSteps = Math.min(level - 1, 1);
           level = Math.max(1, level - backSteps);
         } else {
-          // 简单 / 普通：不退回
           backSteps = 0;
         }
       } else {
-        // 经典闯关不应用退关惩罚
         consecutiveFails = 0;
         backSteps = 0;
       }
 
-      // 只有在无尽模式且关卡没有变化时才保留当前词重试；
-      // 梦魇失败后直接回到第 1 关并生成新题。
       pendingRetrySameWord =
         mode === "classic" ||
         (mode === "endless" && !isNightmareFail && level === oldLevel);
@@ -1977,7 +2008,7 @@
     }
 
     // =========================================================
-    // 16. 难度弹窗（根据模式过滤梦魇）
+    // 16. 难度弹窗
     // =========================================================
     function openDifficultyModal() {
       stopTimer();
